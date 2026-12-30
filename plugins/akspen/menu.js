@@ -66,6 +66,33 @@ export function buildMenu({ selfMode = config.selfMode, isOwner = false, premium
       cmd('.linkgrup · .resetlink · .acc · .del'),
       '│    _Pengaturan grup khusus admin._',
     ]),
+    panel('🎮', 'Fun & Game', [
+      cmd('.fun', 'Semua game & hiburan lokal'),
+      cmd('.suit batu · .dadu · .ttt @lawan'),
+      cmd('.tebakangka · .tebakkata · .kuissastra'),
+      cmd('.truth · .dare · .quote · .pantun'),
+      cmd('.ww buat', 'Werewolf grup 4-12 pemain'),
+    ]),
+    panel('⚔️', 'RPG & Store', [
+      cmd('.rpg · .bal · .daily · .kerja'),
+      cmd('.berburu · .mancing · .nambang · .adv'),
+      cmd('.inv · .toko · .beli · .jual · .tf'),
+      cmd('.menfess 628xx|pesan', 'Pesan anonim aman, chat pribadi'),
+      cmd('.store', 'Katalog store komunitas'),
+    ]),
+    panel('🕌', 'Islami & Info', [
+      cmd('.islami', 'Menu islami lengkap'),
+      cmd('.asmaulhusna · .doa · .dzikir'),
+      cmd('.hijriah · .kiblat -6.2 106.8'),
+      cmd('.tanggal · .runtime · .rules · .faq'),
+    ]),
+    panel('🧰', 'Konverter Lokal', [
+      cmd('.konverter', 'Semua konverter tanpa API luar'),
+      cmd('.sticker · .toimg · .qr <teks>'),
+      cmd('.kalkulator · .suhu · .satuan · .terbilang'),
+      cmd('.base64 · .binary · .morse · .hash'),
+      cmd('.password · .uuid · .sertifikat'),
+    ]),
     panel('⭐', 'Premium & Limit', [
       cmd('.premium', 'Cek status premium'),
       cmd('.limit', 'Sisa limit hari ini'),

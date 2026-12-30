@@ -98,3 +98,12 @@ Mode awal **self/admin-only**. Owner bisa `.public` kalau mau dibuka member.
 - Folder `sessions/` adalah kunci akun WA bot: jangan upload/share.
 - Secret hanya lewat env, jangan commit.
 - Lisensi GPL-3.0-or-later.
+
+### 🎮 Fun, RPG, Islami, Konverter (lokal, tanpa API luar)
+`.fun` game/cek persen/suit/ttt/tebak/werewolf · `.rpg` profil RPG,
+daily/kerja/berburu/mancing/nambang/quest/toko/transfer koin game ·
+`.menfess` anonim aman · `.store` katalog komunitas · `.islami`
+asmaul husna/doa/dzikir/hijriah/kiblat · `.konverter` sticker WebP,
+QR teks, kalkulator, satuan, encoding, hash, password, sertifikat teks.
+Semua ditulis ulang lokal; fitur API luar mati, NSFW, stalk, spam,
+bug/crash, exec/getsession tidak dipasang.

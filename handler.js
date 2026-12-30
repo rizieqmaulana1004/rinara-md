@@ -22,6 +22,10 @@ export async function loadPlugins() {
   const allowed = {
     akspen: ['analisis.js', 'belajar.js', 'daftar.js', 'limit.js', 'materi-novel.js', 'menu.js', 'tools.js'],
     grup: ['grup.js'],
+    fun: ['fun.js'],
+    rpg: ['rpg.js'],
+    islami: ['islami.js'],
+    'tools-lokal': ['konverter.js'],
     owner: ['owner.js', 'premium.js'],
   }
   for (const [dirName, files] of Object.entries(allowed)) {

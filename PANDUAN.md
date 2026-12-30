@@ -68,3 +68,8 @@ pesan password itu. Sesudah tertaut: `.tes 1` mulai tes, jawab pakai
 huruf/angka saja (A atau 1), `.progres` lihat kemajuan, `.akunku` cek
 tautan, `.putuskan` memutusnya. Fitur ini butuh env `AKSPEN_BOT_TOKEN`
 di bot sama dengan di server AKSPEN.
+
+## Fun, RPG, Islami, Konverter
+Ketik `.fun`, `.rpg`, `.islami`, atau `.konverter` buat menu tiap
+kategori. Semua lokal tanpa API luar. RPG/menfess/store menyimpan data
+di `database.json` bot; backup file itu kalau pindah panel/PC.
