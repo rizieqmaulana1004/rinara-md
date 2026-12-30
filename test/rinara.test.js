@@ -138,3 +138,17 @@ test('handleMessage: .menu dari LID owner dibalas, non-owner mode self ditolak',
 import { MENU } from '../plugins/akspen/menu.js'
 import { card, err } from '../lib/ui.js'
 test('tampilan balasan konsisten, menu tanpa link preview',()=>{assert.match(MENU,/RINARA-MD/);assert.doesNotMatch(MENU,/https?:\/\//);assert.match(MENU,/\.kamus rindu/);assert.match(card('X','isi'),/╭─「/);assert.match(err('X','gagal'),/⚠️ gagal/)})
+
+import { fetchRegistry, formatRegistry, findTool, _resetRegistryCache } from '../lib/registry.js'
+test('registry tools dinamis dari web AKSPEN', async () => {
+  _resetRegistryCache()
+  const fetchFn = async (url) => {
+    assert.match(url, /\/api\/v1\/tools\/registry$/)
+    return { ok: true, json: async () => ({ tools: [
+      { slug: 'tool-baru', category: 'Belajar', name: 'Tool Baru', desc: 'Baru di web', kind: 'web', url: 'https://akspenrusa.my.id/tools/tool-baru' },
+    ] }) }
+  }
+  const tools = await fetchRegistry(fetchFn)
+  assert.equal(findTool(tools, 'tool-baru').name, 'Tool Baru')
+  assert.match(formatRegistry(tools), /\.tool tool-baru/)
+})

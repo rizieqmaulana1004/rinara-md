@@ -1,8 +1,28 @@
 import { searchEntries, formatEntries, TOOL_TYPES } from '../../lib/akspen.js'
+import { fetchRegistry, formatRegistry, findTool } from '../../lib/registry.js'
+import { analyze } from '../../lib/analisis.js'
 import { card, usage, row } from '../../lib/ui.js'
 
 let handler = async (m, { command, text }) => {
   const cmd = command.toLowerCase()
+  if (cmd === 'tools') return m.reply(formatRegistry(await fetchRegistry()))
+  if (cmd === 'tool') {
+    const [slug, ...rest] = (text || '').trim().split(/\s+/)
+    const input = rest.join(' ') || m.quoted?.text || ''
+    const tool = findTool(await fetchRegistry(), slug)
+    if (!tool) return m.reply(usage('Tools AKSPEN', '.tools', 'Lihat daftar tools terbaru, lalu `.tool <slug> <input>`.'))
+    if (tool.kind === 'entries') {
+      if (!input) return m.reply(usage(tool.name, `.tool ${tool.slug} rindu`))
+      return m.reply(formatEntries(tool.name, input, await searchEntries(tool.extra, input)))
+    }
+    if (tool.kind === 'analisis') {
+      if (input.length < 50) return m.reply(usage(tool.name, `.tool ${tool.slug} <teks>`, 'Minimal 50 karakter, atau reply teksnya.'))
+      await m.reply(card(tool.name, '⏳ Lagi dianalisis, tunggu sebentar...'))
+      return m.reply(await analyze(tool.extra, input))
+    }
+    if (tool.kind === 'hitung') return handler(m, { command: 'hitung', text: input })
+    return m.reply(card(tool.name, `${tool.desc}\n\n🌐 Buka di web AKSPEN\n│  ${tool.url}`))
+  }
   if (cmd === 'hitung') {
     const t = (text || m.quoted?.text || '').trim()
     if (!t) return m.reply(usage('Hitung Kata','.hitung <teks>','Atau reply teksnya, lalu ketik `.hitung`.'))
@@ -20,7 +40,7 @@ let handler = async (m, { command, text }) => {
   const results = await searchEntries(TOOL_TYPES[cmd], q)
   return m.reply(formatEntries(cmd[0].toUpperCase() + cmd.slice(1), q, results))
 }
-handler.help = ['kamus <kata>', 'idiom <ungkapan>', 'istilah <kata>', 'kolokasi <kata>', 'aksara <kata>', 'daerah <kata>', 'ipa <kata>', 'konjugasi <kata>', 'hitung <teks>']
+handler.help = ['tools', 'tool <slug> <input>', 'kamus <kata>', 'idiom <ungkapan>', 'istilah <kata>', 'kolokasi <kata>', 'aksara <kata>', 'daerah <kata>', 'ipa <kata>', 'konjugasi <kata>', 'hitung <teks>']
 handler.tags = ['akspen']
-handler.command = /^(kamus|kosakata|idiom|peribahasa|istilah|kolokasi|aksara|daerah|ipa|fonetik|konjugasi|hitung)$/i
+handler.command = /^(tools|tool|kamus|kosakata|idiom|peribahasa|istilah|kolokasi|aksara|daerah|ipa|fonetik|konjugasi|hitung)$/i
 export default handler

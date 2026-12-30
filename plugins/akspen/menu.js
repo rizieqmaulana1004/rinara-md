@@ -12,6 +12,7 @@ export const MENU = card('RINARA-MD', [
   cmd('.materi [kata]','Cari materi · contoh: .materi dialog'),
   cmd('.novel [kata]','Novel member · contoh: .novel anthophila'),
   section('🛠️','Tools Bahasa'),
+  cmd('.tools','Semua tools web, otomatis terbaru'),
   cmd('.kamus <kata>','Arti kata · contoh: .kamus rindu'),
   cmd('.idiom <ungkapan>','Makna idiom · contoh: .idiom besar kepala'),
   cmd('.istilah <kata>','Istilah khusus'),
