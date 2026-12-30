@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseCommand, extractText } from '../handler.js'
+import { parseCommand, extractText, resolveSenderJid, normalizeNumber, handleMessage, loadPlugins, state } from '../handler.js'
 import { formatMaterials, formatNovels, formatEntries, searchEntries } from '../lib/akspen.js'
 import { analyze, textStats, aiConfig } from '../lib/analisis.js'
 import { isPremium, addPremium, delPremium, listPremium } from '../lib/premium.js'
@@ -113,4 +113,30 @@ test('grup plugin: hidetag + welcome toggle mock', async () => {
   assert.match(sent[1].text, /dinyalakan/)
   await grupPlugin(m, { conn, command: 'kick', text: '', isAdmin: false, isBotAdmin: true, groupMetadata: meta })
   assert.match(sent[2].text, /admin grup/)
+})
+
+test('LID sender: remoteJidAlt/participantAlt/lidMapping dikenali nomor owner', async () => {
+  assert.equal(normalizeNumber('0812-3456-7890'), '6281234567890')
+  assert.equal(await resolveSenderJid({}, { key: { remoteJid: '12345@lid', remoteJidAlt: '6281234567890@s.whatsapp.net' } }), '6281234567890@s.whatsapp.net')
+  assert.equal(await resolveSenderJid({}, { key: { remoteJid: '1@g.us', participant: '12345@lid', participantAlt: '6281234567890@s.whatsapp.net' } }), '6281234567890@s.whatsapp.net')
+  const conn = { signalRepository: { lidMapping: { getPNForLID: async () => '6281234567890@s.whatsapp.net' } } }
+  assert.equal(await resolveSenderJid(conn, { key: { remoteJid: '12345@lid' } }), '6281234567890@s.whatsapp.net')
+  assert.equal(await resolveSenderJid({}, { key: { remoteJid: '999@lid' } }), '999@lid')
+})
+test('handleMessage: .menu dari LID owner dibalas, non-owner mode self ditolak', async () => {
+  await loadPlugins()
+  const sent = []
+  const conn = { user: { id: '628999@s.whatsapp.net' }, sendMessage: async (chat, msg) => sent.push(msg.text) }
+  const prev = state.selfMode; state.selfMode = true
+  try {
+    // owner di config placeholder tidak valid; pakai env-free jalur self-chat bot
+    await handleMessage(conn, { key: { remoteJid: '628999@s.whatsapp.net', fromMe: true, id: '1' }, message: { conversation: '.menu' } })
+    assert.ok(sent.length >= 1)
+    sent.length = 0
+    await handleMessage(conn, { key: { remoteJid: '555@lid', fromMe: false, id: '2' }, message: { conversation: '.menu' } })
+    assert.equal(sent.length, 0)
+    // balasan bot fromMe di chat orang tidak diproses (anti loop)
+    await handleMessage(conn, { key: { remoteJid: '628111@s.whatsapp.net', fromMe: true, id: '3' }, message: { conversation: '.menu' } })
+    assert.equal(sent.length, 0)
+  } finally { state.selfMode = prev }
 })

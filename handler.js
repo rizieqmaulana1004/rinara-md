@@ -48,13 +48,61 @@ export function parseCommand(text, prefix = config.prefix) {
 
 const numberOf = jid => (jid || '').split('@')[0].split(':')[0].replace(/\D/g, '')
 
+// Nomor Indonesia: 08xx -> 628xx, buang +/spasi/tanda baca.
+export function normalizeNumber(value) {
+  let n = String(value || '').split('@')[0].split(':')[0].replace(/\D/g, '')
+  if (n.startsWith('0')) n = '62' + n.slice(1)
+  return n
+}
+export const ownerNumbers = () => config.owners.map(normalizeNumber).filter(n => n.length >= 10)
+export const maskNumber = n => { const s = normalizeNumber(n); return s.length > 7 ? s.slice(0, 4) + '***' + s.slice(-4) : '***' }
+const debug = (...a) => { if (process.env.BOT_DEBUG === '1') console.log('[rinara-debug]', ...a) }
+
+// WhatsApp sekarang sering mengirim pengirim sebagai LID (xxx@lid), bukan
+// nomor telepon. Nomor asli ada di remoteJidAlt/participantAlt, atau bisa
+// ditukar lewat lidMapping Baileys. Tanpa ini owner tidak pernah dikenali
+// dan mode self membuang semua command diam-diam.
+export async function resolveSenderJid(conn, raw) {
+  const key = raw?.key || {}
+  const isGroup = (key.remoteJid || '').endsWith('@g.us')
+  const candidates = isGroup
+    ? [key.participantAlt, key.participant, key.remoteJidAlt]
+    : [key.remoteJidAlt, key.participantAlt, key.remoteJid, key.participant]
+  const phone = candidates.find(j => j?.endsWith('@s.whatsapp.net'))
+  if (phone) return phone
+  const lid = candidates.find(j => j?.endsWith('@lid'))
+  if (lid) {
+    try {
+      const pn = await conn?.signalRepository?.lidMapping?.getPNForLID?.(lid)
+      if (pn) return pn.includes('@') ? pn : pn + '@s.whatsapp.net'
+    } catch { /* lanjut fallback */ }
+    try {
+      const found = await conn?.findUserId?.(lid)
+      const pn = found?.phoneNumber || found?.pn
+      if (pn) return pn.includes('@') ? pn : pn + '@s.whatsapp.net'
+    } catch { /* lanjut fallback */ }
+    return lid
+  }
+  return candidates.find(Boolean) || ''
+}
+
 export async function handleMessage(conn, raw) {
   const chat = raw.key.remoteJid
-  if (!chat || chat === 'status@broadcast' || raw.key.fromMe) return
+  if (!chat || chat === 'status@broadcast') return
   const isGroup = chat.endsWith('@g.us')
-  const sender = isGroup ? (raw.key.participant || '') : chat
   const text = extractText(raw)
-  const isOwner = config.owners.map(n => n.replace(/\D/g, '')).includes(numberOf(sender))
+  // fromMe = pesan dari nomor bot sendiri (termasuk balasan bot): buang biar
+  // tidak loop, kecuali owner ngetes dari chat diri-sendiri nomor bot.
+  const botNumbers = [conn.user?.id, conn.user?.lid].map(normalizeNumber).filter(Boolean)
+  const selfChat = !isGroup && botNumbers.includes(normalizeNumber(chat))
+  if (raw.key.fromMe && !selfChat) return
+  const sender = raw.key.fromMe ? (conn.user?.id || chat) : await resolveSenderJid(conn, raw)
+  // Chat diri-sendiri nomor bot = yang pegang sesi bot, perlakukan owner.
+  // Balasan bot di chat itu tidak diawali prefix, jadi tidak loop.
+  const isOwner = ownerNumbers().includes(normalizeNumber(sender)) || (raw.key.fromMe && selfChat)
+  debug('pesan', { chat: isGroup ? 'grup' : 'pribadi', fromMe: !!raw.key.fromMe,
+    senderDomain: (sender || '').split('@')[1] || '-', sender: maskNumber(sender),
+    isOwner, selfMode: state.selfMode, command: parseCommand(text)?.command || '-' })
 
   const m = {
     raw, chat, sender, isGroup, text,
@@ -81,7 +129,7 @@ export async function handleMessage(conn, raw) {
     if ((linkHit || spamHit) && !isOwner) {
       try {
         const meta = await conn.groupMetadata(chat)
-        const senderAdmin = meta.participants.find(p => p.id === sender)?.admin
+        const senderAdmin = meta.participants.find(p => p.id === sender || normalizeNumber(p.id) === normalizeNumber(sender) || p.phoneNumber === sender || p.lid === sender)?.admin
         if (!senderAdmin) {
           await conn.sendMessage(chat, { delete: raw.key })
           await m.reply(linkHit ? 'Link tidak boleh dibagikan di grup ini ya.' : 'Jangan spam ya, pesanmu dihapus.')
@@ -93,7 +141,10 @@ export async function handleMessage(conn, raw) {
 
   const parsed = parseCommand(text)
   if (!parsed) return
-  if (state.selfMode && !isOwner) return
+  if (state.selfMode && !isOwner) {
+    console.log(`[rinara] .${parsed.command} ditolak mode self: pengirim ${maskNumber(sender)} (${(sender || '').split('@')[1] || '-'}) bukan owner. Cek owners di config.js / env OWNER_NUMBERS, atau BOT_DEBUG=1 buat detail.`)
+    return
+  }
 
   const plugin = plugins.find(p =>
     (p.command instanceof RegExp ? p.command.test(parsed.command)
@@ -106,8 +157,11 @@ export async function handleMessage(conn, raw) {
   if (isGroup) {
     groupMetadata = await conn.groupMetadata(chat).catch(() => null)
     if (groupMetadata) {
-      isAdmin = !!groupMetadata.participants.find(p => p.id === sender)?.admin || isOwner
-      isBotAdmin = !!groupMetadata.participants.find(p => numberOf(p.id) === numberOf(conn.user?.id))?.admin
+      const samePerson = (p, jid) => p.id === jid || p.phoneNumber === jid || p.lid === jid ||
+        (normalizeNumber(p.id) && normalizeNumber(p.id) === normalizeNumber(jid))
+      isAdmin = !!groupMetadata.participants.find(p => samePerson(p, sender))?.admin || isOwner
+      isBotAdmin = !!groupMetadata.participants.find(p =>
+        samePerson(p, conn.user?.id) || (conn.user?.lid && samePerson(p, conn.user.lid)))?.admin
     }
   }
   if (plugin.admin && !isAdmin) return m.reply('Khusus admin grup ya.')
