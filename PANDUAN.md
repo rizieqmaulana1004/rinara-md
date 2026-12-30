@@ -55,4 +55,4 @@ Provider AI OpenAI-compatible, isi env di panel hosting bot lalu restart (jangan
 - `AKSPEN_AI_BASE_URL` — muse2api `https://api.dunianaskah.my.id/v1`, Groq `https://api.groq.com/openai/v1`, Gemini `https://generativelanguage.googleapis.com/v1beta/openai`
 - `AKSPEN_AI_MODEL` — mis. `muse-chat`, `openai/gpt-oss-20b`, `gemini-2.5-flash`
 - `AKSPEN_AI_API_KEY` — key provider
-Rubrik sama persis web AKSPEN (Skor/Ringkas/Kekuatan/Masalah/Saran). Hasilnya analisis AI, bukan penilaian admin.
+Hasil detail 450-650 kata: skor total + skor 5 aspek (masing-masing /20), kekuatan, masalah prioritas (Tinggi/Sedang/Rendah) dengan bukti kutipan teks, saran revisi konkret dengan contoh sebelum→sesudah, dan langkah berikutnya. Statistik teks dihitung sistem, AI dilarang mengarang di luar teks. Hasilnya analisis AI, bukan penilaian admin.
