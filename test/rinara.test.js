@@ -25,6 +25,16 @@ test('format entries + info web', () => {
   assert.match(formatEntries('Kamus', 'rindu', [{ term: 'rindu', meaning: 'ingin bertemu' }]), /ingin bertemu/)
   assert.match(formatEntries('Kamus', 'xyz', []), /belum ditemukan/)
   assert.match(formatInfo(), /Baca materi & novel hanya di web/)
+  const konj = formatEntries('Konjugasi', 'cinta', [{ term: 'cinta', type: 'konjugasi',
+    meaning: 'Bentuk kata Indonesia: cinta',
+    detail: 'bercinta (V;ACT), cintaku (N;SG;NEUT;PSS1S), cintanya (N;SG;NEUT;DEF), cintanya (N;SG;NEUT;PSS3S;DEF), mencintai (V;ACT;ITER)' }])
+  assert.match(konj, /\*Kata kerja:\* bercinta, mencintai/)
+  assert.match(konj, /\*Kata benda:\* cintaku, cintanya/)
+  assert.doesNotMatch(konj, /V;|N;|ACT|PSS|NEUT|DEF|ITER/)
+  const kol = formatEntries('Kolokasi', 'cinta', [{ term: 'cinta segitiga',
+    meaning: 'Pasangan kata yang sering muncul bersama dalam korpus X (frekuensi 3, PMI 10.98).',
+    example: 'Cinta segitiga itu rumit.', detail: 'kategori: Kolokasi; korpus: X; frekuensi: 3; PMI: 10.98' }])
+  assert.doesNotMatch(kol, /PMI|frekuensi|korpus|kategori/i)
 })
 
 test('searchEntries pakai API AKSPEN publik', async () => {
@@ -364,7 +374,7 @@ test('webtools AI: 11 slug via analyze(kind=slug)', async () => {
 test('webtools entries: konkordansi/perpustakaan/kosakata bacaan', async () => {
   const { wt, sent, m } = webtoolsMock()
   await wt.handle(m(), 'konkordansi-klasik', 'cinta')
-  assert.match(sent.at(-1), /Kemunculan korpus klasik/)
+  assert.match(sent.at(-1), /Muncul \*3 kali\* di karya klasik/)
   assert.match(sent.at(-1), /Kartini/)
   await wt.handle(m(), 'perpustakaan-klasik', '')
   assert.match(sent.at(-1), /Sitti Nurbaya/)
