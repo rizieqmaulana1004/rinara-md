@@ -7,6 +7,8 @@ import pino from 'pino'
 import qrcode from 'qrcode-terminal'
 import { config } from './config.js'
 import { loadPlugins, handleMessage, state } from './handler.js'
+import { groupSettings, renderWelcome, nowClockWib } from './lib/group.js'
+import { loadDb } from './lib/premium.js'
 
 await loadPlugins()
 
@@ -54,6 +56,46 @@ async function connect() {
     if (type !== 'notify') return
     for (const msg of messages) await handleMessage(conn, msg).catch(e => console.error(e.message))
   })
+  // Welcome / goodbye member grup (murni Baileys).
+  conn.ev.on('group-participants.update', async ({ id, participants, action }) => {
+    try {
+      const gs = groupSettings(id)
+      const isJoin = action === 'add'
+      if (isJoin ? !gs.welcome : !(action === 'remove' && gs.goodbye)) return
+      const meta = await conn.groupMetadata(id).catch(() => null)
+      for (const jid of participants) {
+        const text = renderWelcome(isJoin ? gs.welcomeText : gs.goodbyeText,
+          { userJid: jid, groupName: meta?.subject })
+        await conn.sendMessage(id, { text, mentions: [jid] })
+      }
+    } catch (e) { console.error('welcome/goodbye:', e.message) }
+  })
+  // Auto-terima permintaan gabung bila autoacc nyala.
+  conn.ev.on('group.join-request', async ({ id, participant }) => {
+    try {
+      if (!groupSettings(id).autoacc) return
+      await conn.groupRequestParticipantsUpdate(id, [participant], 'approve')
+    } catch (e) { console.error('autoacc:', e.message) }
+  })
+  // Buka/tutup grup terjadwal (opentime/closetime, WIB).
+  let lastScheduleMinute = ''
+  setInterval(async () => {
+    const clock = nowClockWib()
+    if (clock === lastScheduleMinute) return
+    lastScheduleMinute = clock
+    for (const [chat, gs] of Object.entries(loadDb().groups || {})) {
+      try {
+        if (gs.opentime === clock) {
+          await conn.groupSettingUpdate(chat, 'not_announcement')
+          await conn.sendMessage(chat, { text: '🔓 Grup dibuka sesuai jadwal. Selamat berdiskusi!' })
+        }
+        if (gs.closetime === clock) {
+          await conn.groupSettingUpdate(chat, 'announcement')
+          await conn.sendMessage(chat, { text: '🔒 Grup ditutup sesuai jadwal. Sampai jumpa!' })
+        }
+      } catch (e) { console.error('jadwal grup:', e.message) }
+    }
+  }, 30000)
   return conn
 }
 

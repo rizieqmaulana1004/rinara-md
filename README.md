@@ -9,6 +9,10 @@ diisi lewat env.
 
 ## Fitur
 
+### 👤 Akun
+`.daftar Nama Lengkap | username | email | password` (chat pribadi) —
+bikin akun AKSPEN yang sama kayak web, verifikasi email dikirim server.
+
 ### 📚 Belajar
 - `.materi [kata]` — daftar/cari materi dari web AKSPEN
 - `.novel [kata]` — novel member terbaru/cari
@@ -31,9 +35,17 @@ owner aktifkan manual sesudah pembayaran di luar bot:
 `.addprem <nomor> <hari>`, `.delprem <nomor>`, `.listprem`. User cek
 `.premium`. Buat member bisa pakai, owner nyalakan mode `.public`.
 
-### 👥 Grup AKSPEN
-`.tagall` · `.infogrup` · `.antilink on/off` · `.kick` · `.promote` ·
-`.demote` — khusus admin grup.
+### 👥 Grup (murni Baileys, tanpa API luar)
+Member: `.infogrup` · `.listadmin` · `.totalchat`.
+Admin grup: `.tagall` · `.hidetag` · `.tagadmin` · `.polling tanya | a | b` ·
+`.welcome on/off` + `.setwelcome <teks @user @group>` ·
+`.goodbye on/off` + `.setbye <teks>` · `.antilink on/off` (hapus link
+non-admin) · `.antispam on/off` (>5 pesan/10 detik dihapus) ·
+`.kick/add/promote/demote @nomor` (bisa banyak target) ·
+`.open` · `.close` · `.opentime/closetime HH:MM` (jadwal WIB) ·
+`.lockinfo` · `.unlockinfo` · `.setname` · `.setdesc` · `.setpp` ·
+`.delpp` · `.linkgrup` · `.resetlink` · `.acc` · `.reject` ·
+`.autoacc on/off` · `.del` (hapus pesan reply).
 
 ### 👑 Owner
 `.ping` · `.self` (admin-only) · `.public` · `.restart`.

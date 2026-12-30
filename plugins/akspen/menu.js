@@ -24,10 +24,16 @@ ${AKSPEN_WEB}
 *.narasi <teks>* — analisis narasi
 (bisa reply teks lalu ketik command-nya)
 
-*👥 Grup (admin grup)*
-*.tagall [pesan]* · *.infogrup*
-*.antilink on/off* · *.kick @nomor*
-*.promote @nomor* · *.demote @nomor*
+*👥 Grup*
+*.infogrup* · *.listadmin* · *.totalchat*
+Admin: *.tagall* · *.hidetag* · *.tagadmin* · *.polling*
+*.welcome on/off* · *.setwelcome <teks>*
+*.goodbye on/off* · *.setbye <teks>*
+*.antilink on/off* · *.antispam on/off*
+*.kick/add/promote/demote @nomor*
+*.open* · *.close* · *.opentime/closetime HH:MM*
+*.setname* · *.setdesc* · *.setpp* · *.delpp*
+*.linkgrup* · *.resetlink* · *.acc* · *.autoacc on/off* · *.del*
 
 *⭐ Premium*
 *.premium* — cek status · *.limit* — sisa limit hari ini

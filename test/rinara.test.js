@@ -81,3 +81,36 @@ test('limit free harian + premium tanpa limit', () => {
 import { parseDaftar, registerAkspen, daftarAllowed } from '../lib/register.js'
 import test2 from 'node:test'; import assert2 from 'node:assert'
 test2('daftar parse+register mock', async()=>{ const d=parseDaftar('Rina Amelia | Rina.A | Rina@Email.com | passwordkuat123'); assert2.equal(d.username,'rina.a'); assert2.equal(parseDaftar('kurang'),null); let sent; const r=await registerAkspen(d, async(u,o)=>{sent=JSON.parse(o.body); return {ok:true,json:async()=>({user:{username:'rina.a'}})}}); assert2.equal(r.ok,true); assert2.equal(sent.password_confirmation,sent.password); const bad=await registerAkspen(d, async()=>({ok:false,status:409,json:async()=>({error:{code:'email_taken'}})})); assert2.match(bad.message,/sudah terdaftar/); assert2.equal(daftarAllowed('6281@s.whatsapp.net',0),true) })
+
+import { groupSettings, setGroupSetting, renderWelcome, hasLink, isSpam, resetSpam, parseTargets, parseOnOff, validClock, topChat } from '../lib/group.js'
+test('grup: setting, welcome, antilink, antispam, target', () => {
+  const db = {}
+  assert.equal(groupSettings('1@g.us', db).welcome, false)
+  setGroupSetting('1@g.us', { welcome: true, antilink: true }, db)
+  assert.equal(groupSettings('1@g.us', db).welcome, true)
+  assert.equal(db.antilink['1@g.us'], true)
+  assert.equal(renderWelcome('Halo @user di @group', { userJid: '6281@s.whatsapp.net', groupName: 'AKSPEN' }), 'Halo @6281 di AKSPEN')
+  assert.equal(hasLink('cek https://example.com'), true)
+  assert.equal(hasLink('halo semua'), false)
+  resetSpam()
+  let spam = false
+  for (let i = 0; i < 6; i++) spam = isSpam('1@g.us', '6281@s.whatsapp.net', 1000 + i)
+  assert.equal(spam, true)
+  assert.deepEqual(parseTargets({ mentionedJid: ['6281@s.whatsapp.net'] }, '081234567890'), ['6281@s.whatsapp.net', '6281234567890@s.whatsapp.net'])
+  assert.equal(parseOnOff('on'), true); assert.equal(parseOnOff('off'), false); assert.equal(parseOnOff('x'), null)
+  assert.equal(validClock('07:00'), true); assert.equal(validClock('25:00'), false)
+  assert.deepEqual(topChat('1@g.us', { groups: { '1@g.us': { chatCounts: { 6281: 3, 6282: 9 } } } })[0], ['6282', 9])
+})
+import grupPlugin from '../plugins/grup/grup.js'
+test('grup plugin: hidetag + welcome toggle mock', async () => {
+  const sent = []
+  const conn = { sendMessage: async (chat, msg) => sent.push(msg) }
+  const meta = { subject: 'AKSPEN', participants: [{ id: '6281@s.whatsapp.net', admin: 'admin' }, { id: '6282@s.whatsapp.net' }] }
+  const m = { isGroup: true, chat: 'test-grup@g.us', raw: {}, mentionedJid: [], reply: async t => sent.push({ text: t }) }
+  await grupPlugin(m, { conn, command: 'hidetag', text: 'pengumuman', isAdmin: true, isBotAdmin: true, groupMetadata: meta })
+  assert.equal(sent[0].mentions.length, 2)
+  await grupPlugin(m, { conn, command: 'welcome', text: 'on', isAdmin: true, isBotAdmin: true, groupMetadata: meta })
+  assert.match(sent[1].text, /dinyalakan/)
+  await grupPlugin(m, { conn, command: 'kick', text: '', isAdmin: false, isBotAdmin: true, groupMetadata: meta })
+  assert.match(sent[2].text, /admin grup/)
+})

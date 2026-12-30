@@ -4,7 +4,7 @@ import { readdirSync } from 'fs'
 import { join, dirname } from 'path'
 import { fileURLToPath, pathToFileURL } from 'url'
 import { config } from './config.js'
-import { antilinkOn } from './plugins/grup/grup.js'
+import { groupSettings, hasLink, isSpam, countChat } from './lib/group.js'
 import { consume, limitMessage } from './lib/limit.js'
 
 const root = dirname(fileURLToPath(import.meta.url))
@@ -61,20 +61,28 @@ export async function handleMessage(conn, raw) {
     m.quoted = {
       text: extractText({ message: quotedCtx.quotedMessage }),
       sender: quotedCtx.participant || '',
+      raw: quotedCtx.quotedMessage,
+      key: { remoteJid: chat, fromMe: false, id: quotedCtx.stanzaId, participant: quotedCtx.participant || undefined },
     }
   }
 
-  // Antilink grup: hapus pesan berisi link grup WA dari non-admin.
-  if (isGroup && antilinkOn(chat) && /chat\.whatsapp\.com\/\S+/i.test(text) && !isOwner) {
-    try {
-      const meta = await conn.groupMetadata(chat)
-      const senderAdmin = meta.participants.find(p => p.id === sender)?.admin
-      if (!senderAdmin) {
-        await conn.sendMessage(chat, { delete: raw.key })
-        await m.reply('Link grup lain tidak boleh dibagikan di sini ya.')
-      }
-    } catch { /* bot bukan admin / gagal hapus: diamkan */ }
-    return
+  // Fitur grup murni Baileys: hitung chat, antilink, antispam.
+  if (isGroup) {
+    countChat(chat, sender)
+    const gs = groupSettings(chat)
+    const linkHit = gs.antilink && hasLink(text)
+    const spamHit = gs.antispam && isSpam(chat, sender)
+    if ((linkHit || spamHit) && !isOwner) {
+      try {
+        const meta = await conn.groupMetadata(chat)
+        const senderAdmin = meta.participants.find(p => p.id === sender)?.admin
+        if (!senderAdmin) {
+          await conn.sendMessage(chat, { delete: raw.key })
+          await m.reply(linkHit ? 'Link tidak boleh dibagikan di grup ini ya.' : 'Jangan spam ya, pesanmu dihapus.')
+          return
+        }
+      } catch { /* bot bukan admin / gagal hapus: diamkan */ }
+    }
   }
 
   const parsed = parseCommand(text)

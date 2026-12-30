@@ -34,3 +34,13 @@ User cek: `.premium`. Member baru bisa pakai sesudah owner `.public`.
 - Analisis bilang belum dikonfigurasi: env AI belum diisi, restart sesudah isi.
 - `Cannot find module`: `npm install` lagi.
 - Jangan jalanin bot di dua tempat dengan sesi sama.
+
+## Fitur grup
+Bot harus jadi admin grup buat kick/add/promote/demote, antilink/antispam,
+open/close, setname/setdesc/setpp, link, acc. Nyalakan per grup dari chat:
+`.welcome on`, `.antilink on`, `.antispam on`, `.autoacc on`.
+Teks sambutan: `.setwelcome Halo @user, selamat datang di @group!`
+Jadwal: `.opentime 07:00` + `.closetime 22:00` (WIB), matikan `.opentime off`.
+
+## Daftar akun
+Member daftar dari chat pribadi bot: `.daftar Nama Lengkap | username | email | password` — akunnya sama kayak web AKSPEN, klik link verifikasi di email.
