@@ -22,7 +22,7 @@ test('format materi/novel/entries', () => {
   const n = formatNovels([{ title: 'Anthophila-VI', slug: 'anthophila-vi', genre: 'mystery', status: 'ongoing', author: { display_name: 'Rizieq' } }])
   assert.match(n, /Anthophila-VI/); assert.match(n, /Berlanjut/)
   assert.match(formatEntries('Kamus', 'rindu', [{ term: 'rindu', meaning: 'ingin bertemu' }]), /ingin bertemu/)
-  assert.match(formatEntries('Kamus', 'xyz', []), /tidak ditemukan/)
+  assert.match(formatEntries('Kamus', 'xyz', []), /belum ditemukan/)
 })
 
 test('searchEntries pakai API AKSPEN publik', async () => {
@@ -140,3 +140,7 @@ test('handleMessage: .menu dari LID owner dibalas, non-owner mode self ditolak',
     assert.equal(sent.length, 0)
   } finally { state.selfMode = prev }
 })
+
+import { MENU } from '../plugins/akspen/menu.js'
+import { card, err } from '../lib/ui.js'
+test('tampilan balasan konsisten, menu tanpa link preview',()=>{assert.match(MENU,/RINARA-MD/);assert.doesNotMatch(MENU,/https?:\/\//);assert.match(MENU,/\.kamus rindu/);assert.match(card('X','isi'),/╭─「/);assert.match(err('X','gagal'),/⚠️ gagal/)})

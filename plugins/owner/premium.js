@@ -1,3 +1,4 @@
+import { card, err, ok, usage } from '../../lib/ui.js'
 // Premium Rinara-MD: .premium cek status sendiri; owner kelola
 // .addprem <nomor> <hari> / .delprem <nomor> / .listprem
 import { isPremium, premiumUntil, addPremium, delPremium, listPremium, fmtDate, isOwner } from '../../lib/premium.js'
@@ -5,34 +6,33 @@ import { isPremium, premiumUntil, addPremium, delPremium, listPremium, fmtDate, 
 let handler = async (m, { command, text }) => {
   const cmd = command.toLowerCase()
   if (cmd === 'premium') {
-    if (isOwner(m.sender)) return m.reply('👑 Kamu owner, premium selamanya.')
+    if (isOwner(m.sender)) return m.reply(card('Premium Rinara-MD','👑 Kamu owner, premium selamanya.'))
     const until = premiumUntil(m.sender)
     return m.reply(until > Date.now()
-      ? `⭐ Premium aktif sampai *${fmtDate(until)}*.\nKeuntungan: analisis maks 24.000 karakter, jeda 3 detik.`
-      : 'Kamu belum premium. Minta admin AKSPEN mengaktifkan ya.\nPremium: analisis maks 24.000 karakter, jeda 3 detik (biasa 12.000, jeda 10 detik).')
+      ? card('Premium Rinara-MD',`⭐ Aktif sampai *${fmtDate(until)}*.\nTanpa limit · analisis maks 24.000 karakter · jeda 3 detik.`)
+      : card('Premium Rinara-MD','Kamu belum premium.\nMinta admin AKSPEN mengaktifkan ya.\n\n⭐ Premium: tanpa limit, analisis 24.000 karakter, jeda 3 detik.\nFree: 20 command/hari, analisis 3/hari.'))
   }
-  if (!isOwner(m.sender)) return m.reply('Khusus owner bot.')
+  if (!isOwner(m.sender)) return m.reply(err('Premium','Khusus owner bot.'))
   if (cmd === 'listprem') {
     const rows = listPremium()
-    if (!rows.length) return m.reply('Belum ada user premium.')
-    return m.reply('*User Premium Rinara-MD* ⭐\n\n' +
-      rows.map(([num, until], i) => `${i + 1}. ${num} — sampai ${fmtDate(until)}`).join('\n'))
+    if (!rows.length) return m.reply(card('User Premium','Belum ada user premium.'))
+    return m.reply(card('User Premium', rows.map(([num,until],i)=>`${i+1}. ${num}\n│  sampai ${fmtDate(until)}`).join('\n')))
   }
   const [numRaw, daysRaw] = (text || '').trim().split(/\s+/)
   const target = m.mentionedJid?.[0]?.split('@')[0] || numRaw
   if (!target || !/^\d{10,15}$/.test(target.replace(/\D/g, ''))) {
     return m.reply(cmd === 'addprem'
-      ? 'Pakai: *.addprem 628xxxxxxxxxx 30* (nomor + hari)'
-      : 'Pakai: *.delprem 628xxxxxxxxxx*')
+      ? usage('Tambah Premium','.addprem 628xxxxxxxxxx 30')
+      : usage('Cabut Premium','.delprem 628xxxxxxxxxx'))
   }
   if (cmd === 'delprem') {
     delPremium(target)
-    return m.reply(`Premium ${target.replace(/\D/g, '')} dicabut.`)
+    return m.reply(ok('Premium Dicabut',target.replace(/\D/g,'')))
   }
   const days = parseInt(daysRaw, 10)
-  if (!days || days < 1 || days > 3650) return m.reply('Hari harus 1-3650. Contoh: *.addprem 628xxxxxxxxxx 30*')
+  if (!days || days < 1 || days > 3650) return m.reply(usage('Tambah Premium','.addprem 628xxxxxxxxxx 30','Hari harus 1–3650.'))
   const until = addPremium(target, days)
-  return m.reply(`⭐ Premium ${target.replace(/\D/g, '')} aktif +${days} hari, sampai *${fmtDate(until)}*.`)
+  return m.reply(ok('Premium Aktif',`${target.replace(/\D/g,'')} · +${days} hari\nSampai *${fmtDate(until)}*.`))
 }
 handler.help = ['premium', 'addprem <nomor> <hari>', 'delprem <nomor>', 'listprem']
 handler.tags = ['owner']

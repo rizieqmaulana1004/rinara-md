@@ -1,50 +1,48 @@
-import { AKSPEN_WEB, formatInfo } from '../../lib/akspen.js'
+import { formatInfo } from '../../lib/akspen.js'
+import { card, section, cmd } from '../../lib/ui.js'
 
-export const MENU = `🌙 *Rinara-MD — Bot AKSPEN RUSA*
-${AKSPEN_WEB}
-
-*👤 Akun*
-*.daftar* — bikin akun AKSPEN (sama kayak web)
-
-*📚 Belajar*
-*.materi [kata]* — daftar/cari materi
-*.novel [kata]* — novel member terbaru/cari
-*.info* — info komunitas + link
-
-*🛠️ Tools Bahasa & Kepenulisan*
-*.kamus <kata>* · *.idiom <ungkapan>*
-*.istilah <kata>* · *.kolokasi <kata>*
-*.aksara <kata>* · *.daerah <kata>*
-*.ipa <kata>* · *.konjugasi <kata>*
-*.hitung <teks>* — kata, karakter, kata berulang
-
-*✍️ Analisis AI*
-*.analisis <teks>* — analisis bab
-*.dialog <teks>* — analisis dialog
-*.narasi <teks>* — analisis narasi
-(bisa reply teks lalu ketik command-nya)
-
-*👥 Grup*
-*.infogrup* · *.listadmin* · *.totalchat*
-Admin: *.tagall* · *.hidetag* · *.tagadmin* · *.polling*
-*.welcome on/off* · *.setwelcome <teks>*
-*.goodbye on/off* · *.setbye <teks>*
-*.antilink on/off* · *.antispam on/off*
-*.kick/add/promote/demote @nomor*
-*.open* · *.close* · *.opentime/closetime HH:MM*
-*.setname* · *.setdesc* · *.setpp* · *.delpp*
-*.linkgrup* · *.resetlink* · *.acc* · *.autoacc on/off* · *.del*
-
-*⭐ Premium*
-*.premium* — cek status · *.limit* — sisa limit hari ini
-Free: 20 command/hari, analisis 3/hari.
-Premium: tanpa limit, analisis maks 24.000 karakter, jeda 3 detik.
-
-*👑 Owner*
-*.ping* · *.self* · *.public* · *.restart*
-*.addprem <nomor> <hari>* · *.delprem <nomor>* · *.listprem*
-
-Tools lengkap di web: ${AKSPEN_WEB}/tools`
+export const MENU = card('RINARA-MD', [
+  '*Bot AKSPEN RUSA*',
+  'Komunitas Aksara Pena Seluruh Indonesia',
+  'Belajar bahasa & kepenulisan, langsung dari WhatsApp.',
+  section('👤','Akun'),
+  cmd('.daftar','Bikin akun AKSPEN, sama kayak web'),
+  cmd('.info','Info komunitas & tautan resmi'),
+  section('📚','Belajar'),
+  cmd('.materi [kata]','Cari materi · contoh: .materi dialog'),
+  cmd('.novel [kata]','Novel member · contoh: .novel anthophila'),
+  section('🛠️','Tools Bahasa'),
+  cmd('.kamus <kata>','Arti kata · contoh: .kamus rindu'),
+  cmd('.idiom <ungkapan>','Makna idiom · contoh: .idiom besar kepala'),
+  cmd('.istilah <kata>','Istilah khusus'),
+  cmd('.kolokasi <kata>','Pasangan kata alami'),
+  cmd('.aksara <kata>','Aksara daerah'),
+  cmd('.daerah <kata>','Bahasa daerah'),
+  cmd('.ipa <kata>','Pelafalan fonetik'),
+  cmd('.konjugasi <kata>','Bentuk kata kerja'),
+  cmd('.hitung <teks>','Kata, karakter & kata berulang'),
+  section('✍️','Analisis AI'),
+  cmd('.analisis <teks>','Analisis bab, skor 5 aspek'),
+  cmd('.dialog <teks>','Analisis dialog'),
+  cmd('.narasi <teks>','Analisis narasi'),
+  '│  _Atau reply teksnya, lalu ketik command._',
+  section('👥','Grup'),
+  cmd('.infogrup · .listadmin · .totalchat'),
+  cmd('.tagall · .hidetag · .tagadmin · .polling'),
+  cmd('.welcome · .goodbye · .antilink · .antispam'),
+  cmd('.kick · .add · .promote · .demote'),
+  cmd('.open · .close · .setname · .setdesc · .setpp'),
+  cmd('.linkgrup · .resetlink · .acc · .del'),
+  '│  _Pengaturan grup khusus admin._',
+  section('⭐','Premium'),
+  cmd('.premium','Cek status premium'),
+  cmd('.limit','Sisa limit hari ini'),
+  '│  Free 20 command/hari · analisis 3/hari',
+  '│  Premium tanpa limit · analisis 24.000 karakter',
+  section('👑','Owner'),
+  cmd('.ping · .self · .public · .restart'),
+  cmd('.addprem · .delprem · .listprem'),
+].join('\n'))
 
 let handler = async (m, { command }) => {
   if (command === 'info') return m.reply(formatInfo())

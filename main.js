@@ -9,6 +9,7 @@ import { config } from './config.js'
 import { loadPlugins, handleMessage, state } from './handler.js'
 import { groupSettings, renderWelcome, nowClockWib } from './lib/group.js'
 import { loadDb } from './lib/premium.js'
+import { card } from './lib/ui.js'
 
 await loadPlugins()
 
@@ -66,7 +67,7 @@ async function connect() {
       for (const jid of participants) {
         const text = renderWelcome(isJoin ? gs.welcomeText : gs.goodbyeText,
           { userJid: jid, groupName: meta?.subject })
-        await conn.sendMessage(id, { text, mentions: [jid] })
+        await conn.sendMessage(id, { text, mentions: [jid], linkPreview: null })
       }
     } catch (e) { console.error('welcome/goodbye:', e.message) }
   })
@@ -87,11 +88,11 @@ async function connect() {
       try {
         if (gs.opentime === clock) {
           await conn.groupSettingUpdate(chat, 'not_announcement')
-          await conn.sendMessage(chat, { text: '🔓 Grup dibuka sesuai jadwal. Selamat berdiskusi!' })
+          await conn.sendMessage(chat, { text: card('Grup Dibuka','🔓 Sesuai jadwal. Selamat berdiskusi!'), linkPreview: null })
         }
         if (gs.closetime === clock) {
           await conn.groupSettingUpdate(chat, 'announcement')
-          await conn.sendMessage(chat, { text: '🔒 Grup ditutup sesuai jadwal. Sampai jumpa!' })
+          await conn.sendMessage(chat, { text: card('Grup Ditutup','🔒 Sesuai jadwal. Sampai jumpa!'), linkPreview: null })
         }
       } catch (e) { console.error('jadwal grup:', e.message) }
     }

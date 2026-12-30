@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'url'
 import { config } from './config.js'
 import { groupSettings, hasLink, isSpam, countChat } from './lib/group.js'
 import { consume, limitMessage } from './lib/limit.js'
+import { err } from './lib/ui.js'
 
 const root = dirname(fileURLToPath(import.meta.url))
 export const state = { selfMode: config.selfMode }
@@ -108,7 +109,7 @@ export async function handleMessage(conn, raw) {
     raw, chat, sender, isGroup, text,
     mentionedJid: raw.message?.extendedTextMessage?.contextInfo?.mentionedJid || [],
     quoted: null,
-    reply: (t) => conn.sendMessage(chat, { text: t }, { quoted: raw }),
+    reply: (t) => conn.sendMessage(chat, { text: t, linkPreview: null }, { quoted: raw }),
   }
   const quotedCtx = raw.message?.extendedTextMessage?.contextInfo
   if (quotedCtx?.quotedMessage) {
@@ -132,7 +133,7 @@ export async function handleMessage(conn, raw) {
         const senderAdmin = meta.participants.find(p => p.id === sender || normalizeNumber(p.id) === normalizeNumber(sender) || p.phoneNumber === sender || p.lid === sender)?.admin
         if (!senderAdmin) {
           await conn.sendMessage(chat, { delete: raw.key })
-          await m.reply(linkHit ? 'Link tidak boleh dibagikan di grup ini ya.' : 'Jangan spam ya, pesanmu dihapus.')
+          await m.reply(err('Grup AKSPEN', linkHit ? 'Link tidak boleh dibagikan di grup ini ya.' : 'Jangan spam ya, pesanmu dihapus.'))
           return
         }
       } catch { /* bot bukan admin / gagal hapus: diamkan */ }
@@ -150,8 +151,8 @@ export async function handleMessage(conn, raw) {
     (p.command instanceof RegExp ? p.command.test(parsed.command)
       : [].concat(p.command).includes(parsed.command)))
   if (!plugin) return
-  if (plugin.owner && !isOwner) return m.reply('Khusus owner bot.')
-  if (plugin.group && !isGroup) return m.reply('Command ini khusus di grup.')
+  if (plugin.owner && !isOwner) return m.reply(err('Rinara-MD','Khusus owner bot.'))
+  if (plugin.group && !isGroup) return m.reply(err('Rinara-MD','Command ini khusus di grup.'))
 
   let groupMetadata = null, isAdmin = false, isBotAdmin = false
   if (isGroup) {
@@ -164,7 +165,7 @@ export async function handleMessage(conn, raw) {
         samePerson(p, conn.user?.id) || (conn.user?.lid && samePerson(p, conn.user.lid)))?.admin
     }
   }
-  if (plugin.admin && !isAdmin) return m.reply('Khusus admin grup ya.')
+  if (plugin.admin && !isAdmin) return m.reply(err('Grup AKSPEN','Khusus admin grup ya.'))
 
   // Limit harian: free terbatas, premium/owner tanpa limit.
   const quota = consume(sender, parsed.command)
@@ -174,6 +175,6 @@ export async function handleMessage(conn, raw) {
     await plugin(m, { conn, ...parsed, isOwner, isAdmin, isBotAdmin, groupMetadata, state })
   } catch (e) {
     console.error(`[${parsed.command}]`, e.message)
-    await m.reply('Ada gangguan, coba lagi sebentar ya.').catch(() => {})
+    await m.reply(err('Rinara-MD','Ada gangguan, coba lagi sebentar ya.')).catch(() => {})
   }
 }

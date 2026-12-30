@@ -1,27 +1,31 @@
 import { parseDaftar, registerAkspen, daftarAllowed } from '../../lib/register.js'
 import { AKSPEN_WEB } from '../../lib/akspen.js'
+import { card, err, ok } from '../../lib/ui.js'
 
-const CARA = `*Daftar Akun AKSPEN RUSA* 📚
-Akun bot = akun web yang sama.
-
-Kirim di *chat pribadi* bot ini (jangan di grup):
-*.daftar Nama Lengkap | username | email | password*
-
-Contoh:
-.daftar Rina Amelia | rina.amelia | rina@email.com | passwordkuat123
-
-Sesudah daftar, email verifikasi dikirim ke email kamu — klik link-nya, lalu login di ${AKSPEN_WEB}/login pakai email + password yang sama.
-
-⚠️ Hapus pesan berisi password sesudah terkirim.`
+const CARA = card('Daftar Akun AKSPEN', [
+  'Akun bot = akun web yang sama.',
+  'Kirim di *chat pribadi* bot, jangan di grup.',
+  '',
+  '`.daftar Nama | username | email | password`',
+  '',
+  '*Contoh*',
+  '`.daftar Rina Amelia | rina.amelia |`',
+  '`.rina@email.com | passwordkuat123`',
+  '',
+  'Sesudah daftar, klik link verifikasi',
+  'yang dikirim ke email kamu.',
+  '',
+  '⚠️ Hapus pesan berisi password sesudah terkirim.',
+].join('\n'))
 
 let handler = async (m, { text }) => {
-  if (m.isGroup) return m.reply('Daftar lewat chat pribadi bot ya, jangan di grup (ada password).')
+  if (m.isGroup) return m.reply(err('Daftar Akun','Daftar lewat chat pribadi bot ya, jangan di grup. Ada password soalnya.'))
   const data = parseDaftar(text)
   if (!data) return m.reply(CARA)
-  if (!daftarAllowed(m.sender)) return m.reply('Terlalu sering mencoba daftar, tunggu 1 jam ya.')
+  if (!daftarAllowed(m.sender)) return m.reply(err('Daftar Akun','Terlalu sering mencoba daftar.\nTunggu 1 jam, lalu coba lagi ya.'))
   const result = await registerAkspen(data)
-  if (!result.ok) return m.reply(`❌ ${result.message}`)
-  return m.reply(`✅ Akun *@${result.username}* berhasil dibuat!\n\n1. Cek email *${data.email}* (termasuk spam), klik link verifikasi.\n2. Login di ${AKSPEN_WEB}/login\n\nHapus pesan password kamu di chat ini ya.`)
+  if (!result.ok) return m.reply(err('Daftar Akun',result.message))
+  return m.reply(ok('Akun Berhasil Dibuat',`Username *@${result.username}*\n\n1. Cek email *${data.email}*, termasuk spam.\n2. Klik link verifikasi.\n3. Login di web AKSPEN pakai email + password yang sama.\n\n⚠️ Hapus pesan password kamu di chat ini ya.`))
 }
 handler.help = ['daftar']
 handler.tags = ['akspen']

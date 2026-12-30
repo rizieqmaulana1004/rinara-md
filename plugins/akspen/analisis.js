@@ -1,5 +1,6 @@
 import { analyze, KINDS, MIN_CHARS, MAX_CHARS } from '../../lib/analisis.js'
 import { isPremium } from '../../lib/premium.js'
+import { card, err, usage, head, footer } from '../../lib/ui.js'
 
 export const PREMIUM_MAX_CHARS = 24000
 
@@ -10,23 +11,23 @@ let handler = async (m, { command, text }) => {
   const kind = command.toLowerCase()
   const label = KINDS[kind].label
   const t = (text || m.quoted?.text || '').trim()
-  if (!t) return m.reply(`*${label} AKSPEN*\n\nKirim: *.${kind} <teks>*\natau reply teks/bab dengan *.${kind}*\nMinimal ${MIN_CHARS} karakter, maksimal ${MAX_CHARS.toLocaleString('id-ID')}.`)
-  if (t.length < MIN_CHARS) return m.reply(`Teksnya kependekan (${t.length} karakter), minimal ${MIN_CHARS}.`)
+  if (!t) return m.reply(usage(label+' AKSPEN',`.${kind} <teks>`,`Atau reply teks/bab, lalu ketik \`.${kind}\`.\nMinimal ${MIN_CHARS} karakter · maksimal ${MAX_CHARS.toLocaleString('id-ID')} karakter.`))
+  if (t.length < MIN_CHARS) return m.reply(err(label,`Teksnya kependekan: ${t.length} karakter.\nMinimal ${MIN_CHARS} karakter ya.`))
   const premium = isPremium(m.sender)
   const maxChars = premium ? PREMIUM_MAX_CHARS : MAX_CHARS
-  if (t.length > maxChars) return m.reply(`Teksnya kepanjangan (${t.length.toLocaleString('id-ID')} karakter), maksimal ${maxChars.toLocaleString('id-ID')}${premium ? ' (premium)' : ''}. Potong per bab/adegan ya.`)
+  if (t.length > maxChars) return m.reply(err(label,`Teksnya kepanjangan: ${t.length.toLocaleString('id-ID')} karakter.\nMaksimal ${maxChars.toLocaleString('id-ID')} karakter${premium?' (premium)':''}. Potong per bab/adegan ya.`))
   const who = m.sender || m.chat
   const cooldown = premium ? 3000 : 10000
-  if (busy.has(who)) return m.reply('Analisis sebelumnya masih jalan, tunggu hasilnya dulu ya.')
-  if (Date.now() - (lastAt.get(who) || 0) < cooldown) return m.reply(`Jeda dulu ${cooldown / 1000} detik antar analisis ya.`)
+  if (busy.has(who)) return m.reply(err(label,'Analisis sebelumnya masih jalan.\nTunggu hasilnya dulu ya.'))
+  if (Date.now() - (lastAt.get(who) || 0) < cooldown) return m.reply(err(label,`Jeda dulu ${cooldown/1000} detik antar analisis ya.`))
   busy.add(who); lastAt.set(who, Date.now())
   try {
-    await m.reply(`⏳ ${label} lagi jalan, tunggu sebentar...`)
+    await m.reply(card(label,'⏳ Lagi dianalisis, tunggu sebentar...'))
     const out = await analyze(kind, t)
-    return m.reply(`*${label} AKSPEN* 📚\n\n${out}\n\n_Analisis AI, bukan penilaian admin._`)
+    return m.reply(`${head('✍️',label+' AKSPEN','Rubrik 5 aspek · bukti kutipan · saran revisi')}\n\n${out}${footer('Analisis AI, bukan penilaian admin AKSPEN')}`)
   } catch (e) {
-    if (e.code === 'ai_not_configured') return m.reply('Analisis AI belum dikonfigurasi. Isi env AKSPEN_AI_BASE_URL, AKSPEN_AI_MODEL, AKSPEN_AI_API_KEY di panel/PC bot, lalu restart.')
-    return m.reply(`Analisis gagal (${e.message}). Coba lagi sebentar, atau cek provider AI-nya nyala.`)
+    if (e.code === 'ai_not_configured') return m.reply(err(label,'Analisis AI belum dikonfigurasi admin.\nCoba lagi nanti ya.'))
+    return m.reply(err(label,'Analisisnya gagal jalan.\nCoba lagi sebentar ya.'))
   } finally { busy.delete(who) }
 }
 handler.help = ['analisis <teks>', 'dialog <teks>', 'narasi <teks>']
