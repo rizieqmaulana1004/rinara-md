@@ -15,9 +15,15 @@ export async function loadPlugins() {
   plugins = []
   const base = join(root, 'plugins')
   // Whitelist: hanya plugin AKSPEN/grup/owner yang dimuat, folder lain diabaikan.
-  const allowed = new Set(['akspen', 'grup', 'owner'])
-  for (const dir of readdirSync(base, { withFileTypes: true }).filter(d => d.isDirectory() && allowed.has(d.name))) {
-    for (const file of readdirSync(join(base, dir.name)).filter(f => f.endsWith('.js'))) {
+  // Whitelist file eksplisit: file lama/sisa di repo tidak ikut dimuat.
+  const allowed = {
+    akspen: ['analisis.js', 'daftar.js', 'limit.js', 'materi-novel.js', 'menu.js', 'tools.js'],
+    grup: ['grup.js'],
+    owner: ['owner.js', 'premium.js'],
+  }
+  for (const [dirName, files] of Object.entries(allowed)) {
+    for (const file of files) {
+      const dir = { name: dirName }
       const mod = await import(pathToFileURL(join(base, dir.name, file)).href)
       if (mod.default?.command) plugins.push(mod.default)
     }
