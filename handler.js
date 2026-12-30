@@ -19,7 +19,7 @@ export async function loadPlugins() {
   // Whitelist: hanya plugin AKSPEN/grup/owner yang dimuat, folder lain diabaikan.
   // Whitelist file eksplisit: file lama/sisa di repo tidak ikut dimuat.
   const allowed = {
-    akspen: ['akun.js', 'analisis.js', 'daftar.js', 'limit.js', 'menu.js', 'tools.js'],
+    akspen: ['akun.js', 'analisis.js', 'daftar.js', 'generator.js', 'limit.js', 'menu.js', 'tools.js'],
     grup: ['grup.js'],
     fun: ['fun.js'],
     rpg: ['rpg.js'],

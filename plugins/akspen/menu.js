@@ -6,6 +6,7 @@ import { formatInfo, AKSPEN_WEB } from '../../lib/akspen.js'
 import { isPremium } from '../../lib/premium.js'
 import { config } from '../../config.js'
 import { hero, panel, cmd, row } from '../../lib/ui.js'
+import { GENERATORS } from '../../lib/generator.js'
 
 export const MENU_IMAGE = `${AKSPEN_WEB}/opengraph-image`
 export const modeLabel = (selfMode) => selfMode
@@ -47,6 +48,11 @@ export function buildMenu({ selfMode = config.selfMode, isOwner = false, premium
       cmd('.dialog <teks>', 'Analisis dialog'),
       cmd('.narasi <teks>', 'Analisis narasi'),
       '│    _Atau reply teksnya, lalu ketik command._',
+    ]),
+    panel('⭐', 'Premium AI', [
+      cmd('.generator', 'Menu generator AI khusus premium'),
+      ...Object.entries(GENERATORS).map(([name, s]) => cmd(`.${name} <teks>`, s.desc)),
+      '│    _Khusus premium · owner selalu bisa._',
     ]),
     panel('👥', 'Grup', [
       cmd('.infogrup · .listadmin · .totalchat · .sider'),
@@ -97,7 +103,7 @@ export function buildMenu({ selfMode = config.selfMode, isOwner = false, premium
       cmd('.premium', 'Cek status premium'),
       cmd('.limit', 'Sisa limit hari ini'),
       '│    Free 20 command/hari · analisis/AI 3/hari',
-      '│    Premium tanpa limit · analisis 24.000 karakter',
+      '│    Premium tanpa limit · analisis 24.000 karakter · Generator AI',
     ]),
     ...(isOwner ? [panel('👑', 'Owner', [
       cmd('.ping · .self · .public · .restart'),

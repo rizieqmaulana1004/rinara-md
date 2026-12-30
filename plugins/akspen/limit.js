@@ -5,7 +5,7 @@ import { card, row, bar } from '../../lib/ui.js'
 let handler = async (m) => {
   if (isOwner(m.sender)) return m.reply(card('Limit Rinara-MD','👑 Owner · tanpa limit.'))
   if (isPremium(m.sender)) {
-    return m.reply(card('Limit Rinara-MD',`⭐ Premium aktif sampai *${fmtDate(premiumUntil(m.sender))}*.\nTanpa limit harian · analisis maks 24.000 karakter.`))
+    return m.reply(card('Limit Rinara-MD',`⭐ Premium aktif sampai *${fmtDate(premiumUntil(m.sender))}*.\nTanpa limit harian · analisis maks 24.000 karakter · Generator AI (.generator).`))
   }
   const u = usageOf(m.sender)
   return m.reply(card('Limit Harian', [

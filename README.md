@@ -34,10 +34,19 @@ contohnya ada di `.tools`. Command panjang lama tetap jalan.
 masalah prioritas dengan bukti kutipan, saran revisi konkret. Memakai AI web AKSPEN yang sama
 (provider panel admin di server), bot cukup token bersama `AKSPEN_BOT_TOKEN`.
 
+### ⭐ Premium AI (generator, khusus premium)
+`.generator` menu-nya. `.genjudul` ide judul + tagline · `.gencover`
+cover novel (gambar) · `.genbab` draf bab · `.genlanjut` lanjutkan
+teks/bab · `.gentokoh` profil tokoh · `.genhook` hook pembuka ·
+`.genending` penutup cerita · `.genworld` worldbuilding. Teks lewat
+`POST /bot/analyze` kind `gen-*`, cover lewat `POST /bot/cover`
+(respons gambar URL atau base64, dua-duanya dikirim sebagai gambar).
+Member free dapat upsell, tidak membakar limit harian; owner selalu bisa.
+
 ### ⭐ Premium & limit free
 Member free: **20 command/hari, analisis 3/hari** (reset tengah malam WIB,
 cek `.limit`). Premium berbayar: **tanpa limit harian**, analisis maks
-24.000 karakter + jeda 3 detik. Harga/pembayaran tidak di-hardcode di bot;
+24.000 karakter + jeda 3 detik + Generator AI di atas. Harga/pembayaran tidak di-hardcode di bot;
 owner aktifkan manual sesudah pembayaran di luar bot:
 `.addprem <nomor> <hari>`, `.delprem <nomor>`, `.listprem`. User cek
 `.premium`. Buat member bisa pakai, owner nyalakan mode `.public`.

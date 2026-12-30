@@ -25,7 +25,10 @@ seperti di atas.
 
 ## Premium & limit free
 Free: 20 command/hari + analisis 3/hari, reset tengah malam WIB (`.limit`).
-Premium: tanpa limit. Harga/pembayaran di luar bot, owner aktifkan manual:
+Premium: tanpa limit + Generator AI (`.generator`, `.genjudul`,
+`.gencover`, `.genbab`, `.genlanjut`, `.gentokoh`, `.genhook`,
+`.genending`, `.genworld`; free dapat upsell, owner selalu bisa).
+Harga/pembayaran di luar bot, owner aktifkan manual:
 `.addprem 628xxxxxxxxxx 30`, `.delprem 628xxxxxxxxxx`, `.listprem`.
 User cek: `.premium`. Member baru bisa pakai sesudah owner `.public`.
 

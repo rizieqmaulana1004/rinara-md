@@ -9,8 +9,8 @@ let handler = async (m, { command, text }) => {
     if (isOwner(m.sender)) return m.reply(card('Premium Rinara-MD','👑 Kamu owner, premium selamanya.'))
     const until = premiumUntil(m.sender)
     return m.reply(until > Date.now()
-      ? card('Premium Rinara-MD',`⭐ Aktif sampai *${fmtDate(until)}*.\nTanpa limit · analisis maks 24.000 karakter · jeda 3 detik.`)
-      : card('Premium Rinara-MD','Kamu belum premium.\nMinta admin AKSPEN mengaktifkan ya.\n\n⭐ Premium: tanpa limit, analisis 24.000 karakter, jeda 3 detik.\nFree: 20 command/hari, analisis 3/hari.'))
+      ? card('Premium Rinara-MD',`⭐ Aktif sampai *${fmtDate(until)}*.\nTanpa limit · analisis maks 24.000 karakter · jeda 3 detik · Generator AI (.generator).`)
+      : card('Premium Rinara-MD','Kamu belum premium.\nMinta admin AKSPEN mengaktifkan ya.\n\n⭐ Premium: tanpa limit, analisis 24.000 karakter, jeda 3 detik, Generator AI (.generator).\nFree: 20 command/hari, analisis 3/hari.'))
   }
   if (!isOwner(m.sender)) return m.reply(err('Premium','Khusus owner bot.'))
   if (cmd === 'listprem') {
