@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseCommand, extractText, resolveSenderJid, normalizeNumber, handleMessage, loadPlugins, state } from '../handler.js'
-import { formatNovels, formatEntries, searchEntries, listMaterials, getMaterial, filterMaterials } from '../lib/akspen.js'
+import { formatEntries, searchEntries, formatInfo } from '../lib/akspen.js'
 import { analyze, botConfig } from '../lib/analisis.js'
 import { isPremium, addPremium, delPremium, listPremium } from '../lib/premium.js'
 
@@ -10,7 +10,7 @@ test('parseCommand prefix', () => {
   assert.deepEqual(parseCommand('.ai halo'), { command: 'tool', text: 'tanya-ai halo' })
   assert.deepEqual(parseCommand('.eja teks'), { command: 'tool', text: 'cek-ejaan teks' })
   assert.deepEqual(parseCommand('.analisis teks'), { command: 'analisis', text: 'teks' })
-  assert.deepEqual(parseCommand('.mt'), { command: 'materi', text: '' })
+  assert.deepEqual(parseCommand('.materi'), { command: 'materi', text: '' }) // command dihapus: tidak ada alias/plugin-nya
   assert.equal(parseCommand('ai halo'), null)
   assert.equal(parseCommand('halo'), null)
   assert.equal(parseCommand('.'), null)
@@ -21,12 +21,10 @@ test('extractText', () => {
   assert.equal(extractText({ message: { extendedTextMessage: { text: '.menu' } } }), '.menu')
 })
 
-test('format materi/novel/entries', () => {
-  assert.equal(filterMaterials([{ title: 'POV', slug: 'pov', keywords: ['sudut'] }], 'sudut').length, 1)
-  const n = formatNovels([{ title: 'Anthophila-VI', slug: 'anthophila-vi', genre: 'mystery', status: 'ongoing', author: { display_name: 'Rizieq' } }])
-  assert.match(n, /Anthophila-VI/); assert.match(n, /Berlanjut/)
+test('format entries + info web', () => {
   assert.match(formatEntries('Kamus', 'rindu', [{ term: 'rindu', meaning: 'ingin bertemu' }]), /ingin bertemu/)
   assert.match(formatEntries('Kamus', 'xyz', []), /belum ditemukan/)
+  assert.match(formatInfo(), /Baca materi & novel hanya di web/)
 })
 
 test('searchEntries pakai API AKSPEN publik', async () => {
@@ -167,34 +165,28 @@ test('registry tools dinamis dari web AKSPEN', async () => {
   assert.match(formatRegistry(tools), /\.tool-baru/)
 })
 
-// ---- Belajar WA: materi bernomor, baca per bagian, tes, akun ----
+// ---- Akun WA: tautkan/akunku/putuskan (materi/novel hanya web) ----
 import { createBotApi, phoneOf, parseTautkan, BotApiError } from '../lib/botapi.js'
-import { createBelajar, splitSections, cleanMaterialText, parseAnswer,
-  formatMaterialList, formatProgress } from '../lib/belajar.js'
+import { createAkun } from '../lib/akun.js'
 
 test('botapi: kontrak /bot/* + header token + error ramah', async () => {
   const calls = []
   const fetchFn = async (url, opt = {}) => {
     calls.push({ url, method: opt.method || 'GET', headers: opt.headers, body: opt.body && JSON.parse(opt.body) })
-    return { ok: true, status: 200, json: async () => ({ quiz: null, session_id: '', my: {} }) }
+    return { ok: true, status: 200, json: async () => ({}) }
   }
   const api = createBotApi({ env: { AKSPEN_BOT_TOKEN: 'token-bot' }, fetchFn })
   await api.link('628123', 'rina@email.com', 'rahasia123')
   await api.unlink('628123')
   await api.me('628123')
-  await api.quiz('pov-dasar', '628123')
-  await api.submitQuiz('pov-dasar', '628123', [0, 2], 'sesi-1')
   assert.deepEqual(calls.map(c => `${c.method} ${c.url}`), [
     'POST https://akspenrusa.my.id/api/v1/bot/link',
     'DELETE https://akspenrusa.my.id/api/v1/bot/link',
     'GET https://akspenrusa.my.id/api/v1/bot/me?phone=628123',
-    'GET https://akspenrusa.my.id/api/v1/bot/quiz/pov-dasar?phone=628123',
-    'POST https://akspenrusa.my.id/api/v1/bot/quiz/pov-dasar/submit',
   ])
   assert.ok(calls.every(c => c.headers['X-Bot-Token'] === 'token-bot'))
   assert.deepEqual(calls[0].body, { phone: '628123', email: 'rina@email.com', password: 'rahasia123' })
   assert.deepEqual(calls[1].body, { phone: '628123' })
-  assert.deepEqual(calls[4].body, { phone: '628123', answers: [0, 2], session_id: 'sesi-1' })
   // base dari env + tanpa token tidak menembak server
   const custom = createBotApi({ env: { AKSPEN_API_URL: 'https://contoh.id/', AKSPEN_BOT_TOKEN: 't' }, fetchFn })
   await custom.me('628123')
@@ -210,189 +202,67 @@ test('botapi: kontrak /bot/* + header token + error ramah', async () => {
   assert.equal(parseTautkan('bukan-email | x'), null)
 })
 
-test('materi API publik: list + detail body', async () => {
-  const urls = []
-  const fetchFn = async (url) => {
-    urls.push(url)
-    return { ok: true, status: 200, json: async () => url.endsWith('/pov')
-      ? { material: { slug: 'pov', title: 'POV', body: '## Awal\n\nIsi.' } }
-      : { materials: [{ slug: 'pov', title: 'POV' }] } }
-  }
-  assert.equal((await listMaterials(fetchFn))[0].slug, 'pov')
-  assert.match((await getMaterial('pov', fetchFn)).body, /Isi/)
-  assert.match(urls[0], /\/api\/v1\/akspen-materials$/)
-  assert.match(urls[1], /\/api\/v1\/akspen-materials\/pov$/)
-  assert.equal(await getMaterial('tidak-ada',
-    async () => ({ ok: false, status: 404, json: async () => ({}) })), null)
-})
-
-test('splitSections: heading/paragraf maks ~1500, markup dibersihkan', () => {
-  const para = 'Kalimat contoh yang cukup panjang buat materi. '.repeat(20) // ~940 char
-  const body = `# Judul\n\n${para}\n\n## Bagian Dua\n\n${para}\n\n${para}\n\n![gambar](x.png) [tautan](https://contoh.id) **tebal**`
-  const sections = splitSections(body)
-  assert.ok(sections.length >= 3)
-  assert.ok(sections.every(s => s.length <= 1500), sections.map(s => s.length).join(','))
-  assert.match(sections[0], /\*Judul\*/)
-  assert.ok(sections.some(s => s.startsWith('*Bagian Dua*')))
-  assert.doesNotMatch(sections.join('\n'), /gambar|contoh\.id|\*\*/)
-  assert.match(cleanMaterialText('<p>Halo &amp; <b>dunia</b></p><h2>Sub</h2>'), /Halo & dunia/)
-  assert.deepEqual(splitSections(''), [])
-  assert.equal(parseAnswer('b', 4), 1)
-  assert.equal(parseAnswer('3', 4), 2)
-  assert.equal(parseAnswer('E', 4), 'invalid')
-  assert.equal(parseAnswer('halo', 4), null)
-})
-
-const MATERI = [
-  { slug: 'pov', title: 'Sudut Pandang', type_name: 'Kepenulisan', level: 'Dasar', duration: '5 menit', summary: 'POV.', keywords: [] },
-  { slug: 'dialog', title: 'Dialog Hidup', type_name: 'Kepenulisan', level: 'Dasar', duration: '7 menit', summary: 'Dialog.', keywords: [] },
-]
-function belajarMock(overrides = {}) {
+function akunMock(overrides = {}) {
   const sent = []
   const apiCalls = []
-  const belajar = createBelajar({
-    listMaterials: async () => MATERI,
-    getMaterial: async (slug) => ({ ...MATERI.find(m => m.slug === slug),
-      body: `## Pembuka\n\n${'Isi pembuka materi. '.repeat(60)}\n\n## Penutup\n\nIsi penutup.` }),
+  const akun = createAkun({
     api: {
       link: async (...a) => { apiCalls.push(['link', ...a]); return { user: { full_name: 'Rina Amelia', username: 'rina' } } },
       unlink: async (...a) => { apiCalls.push(['unlink', ...a]); return {} },
-      me: async (...a) => { apiCalls.push(['me', ...a]); return { user: { full_name: 'Rina Amelia', username: 'rina', email: 'rina@email.com' },
-        progress: { materials_completed: 3, materials_total: 10, quizzes_passed: 3, badges: [{ name: 'Penulis Pemula' }] } } },
-      quiz: async (...a) => { apiCalls.push(['quiz', ...a]); return { session_id: 'sesi-9',
-        my: { attempts: 1, best_score: 50, passed: false },
-        quiz: { pass_score: 70, questions: [
-          { question: 'POV orang pertama memakai kata?', options: ['Aku', 'Dia', 'Mereka', 'Kamu'] },
-          { question: 'Dialog ditandai?', options: ['Koma', 'Tanda petik', 'Titik dua', 'Strip'] },
-        ] } } },
-      submitQuiz: async (...a) => { apiCalls.push(['submit', ...a]);
-        return { score_percent: 100, total: 2, passed: true, pass_score: 70, new_badges: [{ name: 'Tuntas POV' }] } },
+      me: async (...a) => { apiCalls.push(['me', ...a]); return { user: { full_name: 'Rina Amelia', username: 'rina', email: 'rina@email.com' } } },
       ...overrides,
     },
   })
   const m = (text = '', extra = {}) => ({ chat: '6281234567890@s.whatsapp.net',
     sender: '6281234567890@s.whatsapp.net', isGroup: false, text,
     reply: async t => { sent.push(t) }, ...extra })
-  return { belajar, sent, apiCalls, m }
+  return { akun, sent, apiCalls, m }
 }
 
-test('belajar: .materi bernomor -> .baca nomor -> .lanjut per pengirim', async () => {
-  const { belajar, sent, m } = belajarMock()
-  await belajar.handleCommand(m(), { command: 'materi', text: '' })
-  assert.match(sent.at(-1), /\*1\. Sudut Pandang\*/)
-  assert.match(sent.at(-1), /\.baca <nomor>/)
-  await belajar.handleCommand(m(), { command: 'baca', text: '2' })
-  assert.match(sent.at(-1), /Dialog Hidup/)
-  assert.match(sent.at(-1), /Bagian 1 dari/)
-  await belajar.handleCommand(m(), { command: 'lanjut', text: '' })
-  assert.match(sent.at(-1), /Penutup|Selesai/)
-  // pengirim lain tidak ikut state bacaan
-  const lain = m('', { sender: '628999999999@s.whatsapp.net', chat: '628999999999@s.whatsapp.net' })
-  await belajar.handleCommand(lain, { command: 'lanjut', text: '' })
-  assert.match(sent.at(-1), /Belum ada materi/)
-  // slug langsung juga bisa, nomor ngaco ditolak
-  await belajar.handleCommand(m(), { command: 'baca', text: 'pov' })
-  assert.match(sent.at(-1), /Sudut Pandang/)
-  await belajar.handleCommand(m(), { command: 'baca', text: '99' })
-  assert.match(sent.at(-1), /tidak ada di daftar/)
-  assert.match(formatMaterialList([], { query: 'xyz' }), /Belum ada materi cocok/)
-})
-
-test('belajar: .tes soal satu-satu, jawab huruf/angka, submit + hasil', async () => {
-  const { belajar, sent, apiCalls, m } = belajarMock()
-  await belajar.handleCommand(m(), { command: 'materi', text: '' })
-  await belajar.handleCommand(m(), { command: 'tes', text: '1' })
-  assert.match(sent.at(-1), /Soal 1 dari 2/)
-  assert.match(sent.at(-1), /\*A\.\* Aku/)
-  assert.deepEqual(apiCalls[0], ['quiz', 'pov', '6281234567890'])
-  // chat biasa bukan jawaban: diabaikan, jawaban ngaco: diingatkan
-  assert.equal(await belajar.handleAnswer(m('halo semua')), false)
-  assert.equal(await belajar.handleAnswer(m('E')), true)
-  assert.match(sent.at(-1), /Pilihannya A-D/)
-  // chat lain tidak bisa menjawab tes ini
-  assert.equal(await belajar.handleAnswer(m('A', { chat: 'grup@g.us' })), false)
-  assert.equal(await belajar.handleAnswer(m('A')), true)
-  assert.match(sent.at(-1), /Soal 2 dari 2/)
-  assert.equal(await belajar.handleAnswer(m('2')), true)
-  assert.match(sent.at(-1), /Lulus/)
-  assert.match(sent.at(-1), /100/)
-  assert.match(sent.at(-1), /Tuntas POV/)
-  assert.deepEqual(apiCalls.at(-1), ['submit', 'pov', '6281234567890', [0, 1], 'sesi-9'])
-  // tes selesai: chat biasa kembali diabaikan; batal jalan di tengah
-  assert.equal(await belajar.handleAnswer(m('A')), false)
-  await belajar.handleCommand(m(), { command: 'tes', text: 'pov' })
-  assert.equal(await belajar.handleAnswer(m('batal')), true)
-  assert.match(sent.at(-1), /dibatalkan/)
-})
-
-test('belajar: tautkan/akunku/progres/putuskan + grup & LID ditolak', async () => {
-  const { belajar, sent, apiCalls, m } = belajarMock()
-  await belajar.handleCommand(m('', { isGroup: true, chat: '1@g.us' }),
+test('akun: tautkan/akunku/putuskan + grup & LID ditolak', async () => {
+  const { akun, sent, apiCalls, m } = akunMock()
+  await akun.handleCommand(m('', { isGroup: true, chat: '1@g.us' }),
     { command: 'tautkan', text: 'rina@email.com | rahasia123' })
   assert.match(sent.at(-1), /chat pribadi/)
   assert.equal(apiCalls.length, 0)
-  await belajar.handleCommand(m(), { command: 'tautkan', text: '' })
+  await akun.handleCommand(m(), { command: 'tautkan', text: '' })
   assert.match(sent.at(-1), /\.tautkan email \| password/)
-  await belajar.handleCommand(m(), { command: 'tautkan', text: 'rina@email.com | rahasia123' })
+  await akun.handleCommand(m(), { command: 'tautkan', text: 'rina@email.com | rahasia123' })
   assert.match(sent.at(-1), /Akun Tertaut/)
   assert.match(sent.at(-1), /Hapus pesan password/)
   assert.deepEqual(apiCalls[0], ['link', '6281234567890', 'rina@email.com', 'rahasia123'])
-  await belajar.handleCommand(m(), { command: 'akunku', text: '' })
+  await akun.handleCommand(m(), { command: 'akunku', text: '' })
   assert.match(sent.at(-1), /@rina/)
-  await belajar.handleCommand(m(), { command: 'progres', text: '' })
-  assert.match(sent.at(-1), /Materi selesai/)
-  assert.match(sent.at(-1), /30%/)
-  assert.match(sent.at(-1), /Penulis Pemula/)
-  await belajar.handleCommand(m(), { command: 'putuskan', text: '' })
+  assert.match(sent.at(-1), /hanya di web/)
+  await akun.handleCommand(m(), { command: 'putuskan', text: '' })
   assert.match(sent.at(-1), /Tautan Diputus/)
   assert.deepEqual(apiCalls.at(-1), ['unlink', '6281234567890'])
-  // pengirim LID: nomor asli belum terbaca, jangan tautkan LID
-  await belajar.handleCommand(m('', { sender: '12345@lid' }),
+  await akun.handleCommand(m('', { sender: '12345@lid' }),
     { command: 'tautkan', text: 'rina@email.com | rahasia123' })
   assert.match(sent.at(-1), /belum terbaca/)
-  assert.match(formatProgress({ user: {}, progress: {} }), /Belum ada progres/)
 })
 
-test('belajar: belum tertaut -> pesan tautkan, bukan error mentah', async () => {
-  const { belajar, sent, m } = belajarMock({
-    quiz: async () => { throw new BotApiError('not_linked', 404) },
-  })
-  await belajar.handleCommand(m(), { command: 'tes', text: 'pov' })
-  assert.match(sent.at(-1), /belum tertaut/)
-  assert.match(sent.at(-1), /\.tautkan/)
-})
-
-import { belajar as belajarSingleton } from '../lib/belajar.js'
-test('handleMessage: jawaban tes chat biasa diteruskan, menu ada belajar', async () => {
-  await loadPlugins()
-  assert.match(MENU, /\.baca 1/)
-  assert.match(MENU, /\.tes 1/)
+test('menu tanpa materi/baca/tes/novel, command lama tidak dibalas', async () => {
+  const plugins = await loadPlugins()
+  assert.doesNotMatch(MENU, /\.materi|\.baca|\.tes 1|\.progres|\.novel/)
+  assert.match(MENU, /Baca materi & novel hanya di web/)
+  assert.match(MENU, /\.tools/)
   assert.match(MENU, /\.tautkan/)
-  assert.match(MENU, /\.progres/)
+  for (const c of ['materi', 'baca', 'lanjut', 'tes', 'progres', 'novel'])
+    assert.equal(plugins.some(p => p.command.test(c)), false, c)
   const sent = []
   const conn = { user: { id: '628999@s.whatsapp.net' }, sendMessage: async (chat, msg) => sent.push(msg.text) }
-  belajarSingleton._state.quizzes.set('6281234567890', {
-    chat: '6281234567890@s.whatsapp.net', slug: 'pov', title: 'POV',
-    questions: [{ question: 'Satu?', options: ['A', 'B'] }, { question: 'Dua?', options: ['A', 'B'] }],
-    index: 0, answers: [], sessionId: 's', passScore: 70, at: Date.now(),
-  })
   const prev = state.selfMode; state.selfMode = false
   try {
     await handleMessage(conn, { key: { remoteJid: '6281234567890@s.whatsapp.net', fromMe: false, id: 't1' },
-      message: { conversation: 'A' } })
-    assert.match(sent.at(-1), /Soal 2 dari 2/)
+      message: { conversation: '.materi' } })
     await handleMessage(conn, { key: { remoteJid: '6281234567890@s.whatsapp.net', fromMe: false, id: 't2' },
-      message: { conversation: 'obrolan biasa' } })
-    assert.equal(sent.length, 1)
-  } finally {
-    state.selfMode = prev
-    belajarSingleton._state.quizzes.delete('6281234567890')
-  }
-  // command belajar tidak makan limit free
+      message: { conversation: 'A' } })
+    assert.equal(sent.length, 0)
+  } finally { state.selfMode = prev }
   const db = {}
-  for (let i = 0; i < FREE_DAILY_LIMIT + 5; i++) {
-    assert.equal(consume('628333@s.whatsapp.net', 'lanjut', db, '2026-12-30').ok, true)
-  }
+  for (let i = 0; i < FREE_DAILY_LIMIT + 5; i++)
+    assert.equal(consume('628333@s.whatsapp.net', 'tautkan', db, '2026-12-30').ok, true)
 })
 
 // ---- Webtools WA penuh: 32 slug web + 3 analisis = 35 ----
@@ -553,11 +423,10 @@ test('webtools sesi: flashcard-srs balik/nilai/tambah/daftar', async () => {
   assert.match(sent.at(-1), /diakhiri/)
 })
 
-test('webtools sesi: riwayat-analisis info akun tertaut + progres', async () => {
+test('webtools sesi: riwayat-analisis info akun tertaut', async () => {
   const { wt, sent, m } = webtoolsMock()
   await wt.handle(m(), 'riwayat-analisis', '')
   assert.match(sent.at(-1), /Rina Amelia/)
-  assert.match(sent.at(-1), /Materi selesai/)
   assert.match(sent.at(-1), /riwayat-analisis/)
   // pengirim LID ditolak jujur
   await wt.handle(m({ sender: '12345@lid' }), 'riwayat-analisis', '')

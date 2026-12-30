@@ -13,19 +13,15 @@ ketiga yang mati/tidak terverifikasi. Semua fitur lewat API/AI web AKSPEN yang s
 bikin akun AKSPEN yang sama kayak web, verifikasi email dikirim server.
 `.tautkan email | password` (chat pribadi) — hubungkan nomor WA ke akun
 web yang sudah ada; `.akunku` cek tautan, `.putuskan` memutusnya.
-Tes & progres tercatat ke akun web yang sama.
+Baca materi & novel hanya di web AKSPEN, tidak di bot.
 
-### 📚 Belajar
-- `.materi [kata]` — daftar materi bernomor dari web AKSPEN
-- `.baca <nomor/slug>` — baca isi materi per bagian, `.lanjut` berikutnya
-- `.tes <nomor/slug>` — Tes Pemahaman satu soal sekali jawab
-  (A/B/C/D atau 1-4 via chat biasa, `batal` buat berhenti),
-  hasil skor/lulus + badge sama kayak web
-- `.progres` — progres belajar & badge akun tertaut
-- `.novel [kata]` — novel member terbaru/cari
-- `.info` — info komunitas + link resmi
+### 📖 Materi & novel
+Baca materi dan novel hanya di web AKSPEN
+([akspenrusa.my.id/materi](https://akspenrusa.my.id/materi) ·
+[akspenrusa.my.id/novel](https://akspenrusa.my.id/novel)), tidak di bot.
+`.info` — info komunitas + link resmi.
 
-Command belajar/akun tidak makan limit free harian.
+Command akun tidak makan limit free harian.
 
 ### 🛠️ Tools bahasa & kepenulisan
 `.tools` — 48 tools web jalan langsung di WA. Command ringkas:

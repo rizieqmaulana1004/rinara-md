@@ -19,7 +19,8 @@ export function buildMenu({ selfMode = config.selfMode, isOwner = false, premium
     hero('Rinara-MD', [
       '_Bot AKSPEN RUSA_ 🌙',
       'Komunitas Aksara Pena Seluruh Indonesia.',
-      'Belajar bahasa & kepenulisan, langsung dari WhatsApp.',
+      'Tools bahasa & kepenulisan dari WhatsApp.',
+      'Baca materi & novel hanya di web AKSPEN.',
       '',
       row('Mode', modeLabel(selfMode)),
       row('Status kamu', statusLabel({ isOwner, premium })),
@@ -30,13 +31,6 @@ export function buildMenu({ selfMode = config.selfMode, isOwner = false, premium
       cmd('.akunku', 'Akun yang tertaut ke nomor ini'),
       cmd('.putuskan', 'Putuskan tautan akun'),
       cmd('.info', 'Info komunitas & tautan resmi'),
-    ]),
-    panel('📚', 'Belajar', [
-      cmd('.materi', 'Daftar materi · contoh: .materi dialog'),
-      cmd('.baca 1', 'Baca materi · .lanjut bagian berikutnya'),
-      cmd('.tes 1', 'Tes Pemahaman materi nomor 1'),
-      cmd('.progres', 'Progres belajar & badge kamu'),
-      cmd('.novel', 'Novel member · contoh: .novel anthophila'),
     ]),
     panel('🔤', 'Tools Bahasa & Kepenulisan', [
       cmd('.tools', 'Semua 48 tools web, jalan di WA'),
@@ -116,7 +110,7 @@ export const MENU = buildMenu()
 export const menuCaption = (opts = {}) => [
   '🌙 *RINARA-MD — Bot AKSPEN RUSA*',
   'Komunitas Aksara Pena Seluruh Indonesia.',
-  'Belajar bahasa & kepenulisan dari WhatsApp.',
+  'Tools bahasa & kepenulisan dari WhatsApp. Baca materi & novel hanya di web.',
   '',
   `▸ Mode — *${modeLabel(opts.selfMode ?? config.selfMode)}*`,
   `▸ Status kamu — *${statusLabel(opts)}*`,

@@ -16,7 +16,7 @@ bot, **jangan nomor utama**. Mode awal admin-only (self).
 6. `npm start` → console menampilkan pairing code.
 7. HP nomor bot: WhatsApp → Perangkat tertaut → Tautkan perangkat →
    Tautkan dengan nomor telepon → masukkan kode.
-8. Tes dari nomor owner: `.menu`, `.kamus rindu`, `.materi`, `.novel`.
+8. Tes dari nomor owner: `.menu`, `.kamus rindu`, `.tools`.
 
 ## Panel (Pterodactyl)
 Egg Node 20/22, startup file `index.js`, RAM ≥ 512 MB. Upload zip, extract
@@ -59,14 +59,12 @@ dan `.react <emoji>` sambil reply pesan.
 ## Daftar akun
 Member daftar dari chat pribadi bot: `.daftar Nama Lengkap | username | email | password` — akunnya sama kayak web AKSPEN, klik link verifikasi di email.
 
-## Belajar & tes dari WhatsApp
-`.materi` menampilkan daftar bernomor, `.baca 1` membaca isi materi per
-bagian (`.lanjut` buat bagian berikutnya). Buat Tes Pemahaman dan
-progres, akun harus tertaut dulu: di chat pribadi bot ketik
-`.tautkan email | password` (email+password akun web AKSPEN), lalu hapus
-pesan password itu. Sesudah tertaut: `.tes 1` mulai tes, jawab pakai
-huruf/angka saja (A atau 1), `.progres` lihat kemajuan, `.akunku` cek
-tautan, `.putuskan` memutusnya. Fitur ini butuh env `AKSPEN_BOT_TOKEN`
+## Materi & novel
+Baca materi dan novel hanya di web AKSPEN (akspenrusa.my.id/materi dan
+akspenrusa.my.id/novel), tidak di bot. Buat menautkan akun: di chat
+pribadi bot ketik `.tautkan email | password` (email+password akun web
+AKSPEN), lalu hapus pesan password itu. `.akunku` cek tautan,
+`.putuskan` memutusnya. Fitur akun butuh env `AKSPEN_BOT_TOKEN`
 di bot sama dengan di server AKSPEN.
 
 ## Fun, RPG, Islami, Konverter

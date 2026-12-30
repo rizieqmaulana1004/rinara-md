@@ -7,7 +7,6 @@ import { config } from './config.js'
 import { groupSettings, hasLink, isSpam, countChat, linkTypeHit, findBadword } from './lib/group.js'
 import { consume, limitMessage } from './lib/limit.js'
 import { err } from './lib/ui.js'
-import { belajar } from './lib/belajar.js'
 import { resolveAlias } from './lib/aliases.js'
 
 const root = dirname(fileURLToPath(import.meta.url))
@@ -20,7 +19,7 @@ export async function loadPlugins() {
   // Whitelist: hanya plugin AKSPEN/grup/owner yang dimuat, folder lain diabaikan.
   // Whitelist file eksplisit: file lama/sisa di repo tidak ikut dimuat.
   const allowed = {
-    akspen: ['analisis.js', 'belajar.js', 'daftar.js', 'limit.js', 'materi-novel.js', 'menu.js', 'tools.js'],
+    akspen: ['akun.js', 'analisis.js', 'daftar.js', 'limit.js', 'menu.js', 'tools.js'],
     grup: ['grup.js'],
     fun: ['fun.js'],
     rpg: ['rpg.js'],
@@ -163,19 +162,7 @@ export async function handleMessage(conn, raw) {
   }
 
   const parsed = parseCommand(text)
-  if (!parsed) {
-    // Chat biasa: jawaban Tes Pemahaman (A/B/C/D atau 1-4, atau batal)
-    // dari pengirim yang lagi tes di chat ini. Selain itu abaikan.
-    if (state.selfMode && !isOwner) return
-    // Grup di-mute: bot diam buat member, admin/owner tetap dilayani.
-    if (gs?.mute && !isOwner) {
-      const meta = await conn.groupMetadata(chat).catch(() => null)
-      const senderAdmin = meta?.participants.find(p => p.id === sender || normalizeNumber(p.id) === normalizeNumber(sender) || p.phoneNumber === sender || p.lid === sender)?.admin
-      if (!senderAdmin) return
-    }
-    await belajar.handleAnswer(m).catch(e => console.error('[tes]', e.message))
-    return
-  }
+  if (!parsed) return // chat biasa bukan command: abaikan
   if (state.selfMode && !isOwner) {
     console.log(`[rinara] .${parsed.command} ditolak mode self: pengirim ${maskNumber(sender)} (${(sender || '').split('@')[1] || '-'}) bukan owner. Cek owners di config.js / env OWNER_NUMBERS, atau BOT_DEBUG=1 buat detail.`)
     return
