@@ -26,7 +26,11 @@ let handler = async (m, { command, text }) => {
     const out = await analyze(kind, t)
     return m.reply(`${head('✍️',label+' AKSPEN','Rubrik 5 aspek · bukti kutipan · saran revisi')}\n\n${out}${footer('Analisis AI, bukan penilaian admin AKSPEN')}`)
   } catch (e) {
-    if (e.code === 'ai_not_configured') return m.reply(err(label,'Analisis AI belum dikonfigurasi admin.\nCoba lagi nanti ya.'))
+    console.error(`[rinara] analisis ${kind} gagal: code=${e.code || '-'} status=${e.status || '-'} ${e.message || ''}`)
+    if (e.code === 'ai_not_configured' || e.code === 'bot_not_configured') return m.reply(err(label,'Analisis AI belum dikonfigurasi admin.\nCoba lagi nanti ya.'))
+    if (e.code === 'unauthorized') return m.reply(err(label,'Token bot ditolak server AKSPEN.\nAdmin: cek env AKSPEN_BOT_TOKEN di bot, samakan dengan server, restart bot.'))
+    if (e.code === 'ai_upstream_error') return m.reply(err(label,'Provider AI web lagi bermasalah.\nCoba lagi sebentar ya.'))
+    if (e.name === 'TimeoutError' || e.name === 'AbortError') return m.reply(err(label,'Analisisnya kelamaan, provider AI tidak menjawab.\nCoba lagi sebentar ya.'))
     return m.reply(err(label,'Analisisnya gagal jalan.\nCoba lagi sebentar ya.'))
   } finally { busy.delete(who) }
 }
