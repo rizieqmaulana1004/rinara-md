@@ -631,3 +631,176 @@ test('menu tandai mode + status, kirim gambar header dulu', async () => {
   assert.equal(sent.length, 1)
   assert.match(sent[0][1], /🔒 Self/)
 })
+
+// ---- Fitur grup tambahan: mute/sider/vote/antitoxic/antilink jenis/dll ----
+import { linkTypeHit, findBadword, silentMembers, startVote, castVote,
+  delVote, voteCounts, parseEphemeral, ephemeralLabel, cleanBadword } from '../lib/group.js'
+
+test('grup baru: antilink per jenis + antitoxic kata utuh', () => {
+  assert.equal(linkTypeHit('cek https://vt.tiktok.com/abc', { antilinktt: true }), 'link TikTok')
+  assert.equal(linkTypeHit('cek https://vt.tiktok.com/abc', { antilinkig: true }), null)
+  assert.equal(linkTypeHit('gabung chat.whatsapp.com/xyz', { antilinkgc: true }), 'link grup WA')
+  assert.equal(linkTypeHit('halo https://contoh.id', { antilinkgc: true, antilinkwa: true }), null)
+  assert.equal(findBadword('dasar anjing kamu', []), 'anjing')
+  assert.equal(findBadword('anjingnya lucu banget', []), null) // bukan kata utuh
+  assert.equal(findBadword('halo sobat', ['sobat']), 'sobat')
+  assert.equal(findBadword('halo semua', []), null)
+  assert.equal(cleanBadword('  Kata-Kasar! '), 'kata kasar')
+})
+
+test('grup baru: sider LID-aware + vote satu suara bisa ganti + ephemeral', () => {
+  const parts = [
+    { id: '6281@s.whatsapp.net' },
+    { id: '111@lid', phoneNumber: '6282@s.whatsapp.net' },
+    { id: '6283@s.whatsapp.net' },
+    { id: '628999@s.whatsapp.net' },
+  ]
+  const silent = silentMembers(parts, { 6281: 5, 6282: 2 }, ['628999@s.whatsapp.net'])
+  assert.deepEqual(silent.map(p => p.id), ['6283@s.whatsapp.net'])
+  const db = {}
+  startVote('v@g.us', 'Lanjut bab baru?', '6281@s.whatsapp.net', db)
+  castVote('v@g.us', '6282@s.whatsapp.net', 'up', db)
+  castVote('v@g.us', '6283@s.whatsapp.net', 'up', db)
+  castVote('v@g.us', '6283@s.whatsapp.net', 'down', db) // ganti suara
+  assert.deepEqual(voteCounts(db.groups['v@g.us'].vote), { up: 1, down: 1 })
+  assert.equal(castVote('tidak-ada@g.us', '6282@s.whatsapp.net', 'up', db), null)
+  assert.equal(delVote('v@g.us', db).topic, 'Lanjut bab baru?')
+  assert.equal(db.groups['v@g.us'].vote, null)
+  assert.equal(parseEphemeral('on'), 86400)
+  assert.equal(parseEphemeral('7hari'), 604800)
+  assert.equal(parseEphemeral('90 hari'), 7776000)
+  assert.equal(parseEphemeral('off'), 0)
+  assert.equal(parseEphemeral('besok'), null)
+  assert.equal(ephemeralLabel(604800), '7 hari')
+})
+
+test('grup plugin baru: sider/vote/getbio/react/totag/ephemeral/invite/badword', async () => {
+  const sent = []
+  const conn = {
+    user: { id: '628999@s.whatsapp.net' },
+    sendMessage: async (chat, msg) => sent.push({ chat, ...msg }),
+    fetchStatus: async () => [{ id: '6282@s.whatsapp.net', status: { status: 'Penulis pemula ✍️' } }],
+    groupToggleEphemeral: async (chat, sec) => sent.push({ ephemeral: sec }),
+    groupInviteCode: async () => 'KODEUNDANG',
+  }
+  const meta = { subject: 'AKSPEN', participants: [
+    { id: '6281@s.whatsapp.net', admin: 'admin' }, { id: '6282@s.whatsapp.net' },
+    { id: '6283@s.whatsapp.net' }, { id: '628999@s.whatsapp.net', admin: 'admin' }] }
+  const chat = 'test-grup-baru@g.us'
+  const m = (extra = {}) => ({ isGroup: true, chat, raw: {}, mentionedJid: [],
+    sender: '6281@s.whatsapp.net', reply: async t => sent.push({ chat, text: t }), ...extra })
+  const admin = { conn, isAdmin: true, isBotAdmin: true, groupMetadata: meta }
+  const member = { conn, isAdmin: false, isBotAdmin: true, groupMetadata: meta }
+
+  await grupPlugin(m(), { ...admin, command: 'sider', text: '' })
+  assert.match(sent.at(-1).text, /Silent Reader/)
+  assert.ok(sent.at(-1).mentions.length >= 1)
+  assert.ok(!sent.at(-1).mentions.includes('628999@s.whatsapp.net')) // bot tidak dihitung
+
+  await grupPlugin(m(), { ...admin, command: 'vote', text: 'Bab baru minggu ini?' })
+  assert.match(sent.at(-1).text, /Bab baru/)
+  await grupPlugin(m({ sender: '6282@s.whatsapp.net' }), { ...member, command: 'upvote', text: '' })
+  assert.match(sent.at(-1).text, /Setuju — \*1\*/)
+  await grupPlugin(m({ sender: '6282@s.whatsapp.net' }), { ...member, command: 'downvote', text: '' })
+  assert.match(sent.at(-1).text, /Tidak — \*1\*/)
+  await grupPlugin(m(), { ...member, command: 'checkvote', text: '' })
+  assert.match(sent.at(-1).text, /Vote Grup/)
+  await grupPlugin(m(), { ...member, command: 'delvote', text: '' })
+  assert.match(sent.at(-1).text, /admin grup/) // delvote khusus admin
+  await grupPlugin(m(), { ...admin, command: 'delvote', text: '' })
+  assert.match(sent.at(-1).text, /Vote Ditutup/)
+
+  await grupPlugin(m(), { ...member, command: 'getbio', text: '628222222222' })
+  assert.match(sent.at(-1).text, /Penulis pemula/)
+  const noBio = { ...conn, fetchStatus: async () => [{ id: 'x', status: { status: null } }] }
+  await grupPlugin(m(), { ...member, conn: noBio, command: 'getbio', text: '628222222222' })
+  assert.match(sent.at(-1).text, /tidak memasang bio|disembunyikan/)
+
+  await grupPlugin(m({ quoted: { key: { id: 'q1' }, text: 'halo' } }),
+    { ...member, command: 'react', text: '❤️' })
+  assert.equal(sent.at(-1).react.text, '❤️')
+  await grupPlugin(m(), { ...member, command: 'react', text: '❤️' })
+  assert.match(sent.at(-1).text, /Cara pakai/)
+
+  await grupPlugin(m({ quoted: { key: { id: 'q2' }, text: 'pengumuman penting' } }),
+    { ...admin, command: 'totag', text: '' })
+  assert.match(sent.at(-1).text, /pengumuman penting/)
+  assert.equal(sent.at(-1).mentions.length, 4)
+
+  await grupPlugin(m(), { ...admin, command: 'ephemeral', text: '7hari' })
+  assert.equal(sent.at(-2).ephemeral, 604800)
+  assert.match(sent.at(-1).text, /7 hari/)
+  await grupPlugin(m(), { ...admin, command: 'ephemeral', text: 'besok' })
+  assert.match(sent.at(-1).text, /Cara pakai/)
+
+  await grupPlugin(m(), { ...admin, command: 'invite', text: '628777123456' })
+  assert.equal(sent.at(-2).chat, '628777123456@s.whatsapp.net')
+  assert.match(sent.at(-2).text, /chat\.whatsapp\.com\/KODEUNDANG/)
+  assert.match(sent.at(-1).text, /dikirim/)
+  await grupPlugin(m({ mentionedJid: ['6282@s.whatsapp.net'] }), { ...admin, command: 'invite', text: '' })
+  assert.match(sent.at(-1).text, /sudah jadi member/)
+
+  await grupPlugin(m(), { ...admin, command: 'addbadword', text: 'sobat' })
+  assert.match(sent.at(-1).text, /ditambahkan/)
+  await grupPlugin(m(), { ...admin, command: 'listbadword', text: '' })
+  assert.match(sent.at(-1).text, /sobat/)
+  await grupPlugin(m(), { ...admin, command: 'delbadword', text: 'sobat' })
+  assert.match(sent.at(-1).text, /dihapus/)
+  await grupPlugin(m(), { ...admin, command: 'antilinktt', text: 'on' })
+  assert.match(sent.at(-1).text, /Antilink TikTok dinyalakan/)
+  await grupPlugin(m(), { ...admin, command: 'antilinktt', text: 'off' })
+  await grupPlugin(m(), { ...admin, command: 'mute', text: 'on' })
+  assert.match(sent.at(-1).text, /Mute.*dinyalakan/)
+  await grupPlugin(m(), { ...admin, command: 'mute', text: 'off' })
+  assert.match(sent.at(-1).text, /dimatikan/)
+})
+
+test('handler: mute abaikan member, admin tetap; antitoxic+antilinktt hapus', async () => {
+  await loadPlugins()
+  const chat = 'test-mute@g.us'
+  const meta = { subject: 'AKSPEN', participants: [
+    { id: '6281@s.whatsapp.net', admin: 'admin' }, { id: '6282@s.whatsapp.net' },
+    { id: '628999@s.whatsapp.net', admin: 'admin' }] }
+  const sent = []
+  const conn = { user: { id: '628999@s.whatsapp.net' },
+    groupMetadata: async () => meta,
+    sendMessage: async (c, msg) => sent.push(msg) }
+  const msg = (participant, text, id) => ({ key: { remoteJid: chat, participant, fromMe: false, id },
+    message: { conversation: text } })
+  const prev = state.selfMode; state.selfMode = false
+  try {
+    setGroupSetting(chat, { mute: true, antitoxic: false, antilinktt: false })
+    await handleMessage(conn, msg('6282@s.whatsapp.net', '.infogrup', 'm1'))
+    assert.equal(sent.length, 0) // member diabaikan saat mute
+    await handleMessage(conn, msg('6281@s.whatsapp.net', '.mute off', 'm2'))
+    assert.match(sent.at(-1).text, /dimatikan/) // admin tetap bisa matikan
+    sent.length = 0
+    setGroupSetting(chat, { antitoxic: true, antilinktt: true })
+    await handleMessage(conn, msg('6282@s.whatsapp.net', 'dasar anjing', 'm3'))
+    assert.ok(sent[0].delete) // pesan toxic dihapus
+    assert.match(sent.at(-1).text, /Jaga bahasa/)
+    sent.length = 0
+    await handleMessage(conn, msg('6282@s.whatsapp.net', 'nonton vt.tiktok.com/abc', 'm4'))
+    assert.ok(sent[0].delete)
+    assert.match(sent.at(-1).text, /Link TikTok/)
+    sent.length = 0
+    await handleMessage(conn, msg('6281@s.whatsapp.net', 'dasar anjing', 'm5'))
+    assert.equal(sent.length, 0) // admin tidak kena hapus
+    setGroupSetting(chat, { antitoxic: false, antilinktt: false, mute: false })
+  } finally { state.selfMode = prev }
+})
+
+test('grup baru: alias ringkas + bebas limit + menu', () => {
+  assert.deepEqual(parseCommand('.mu on'), { command: 'mute', text: 'on' })
+  assert.deepEqual(parseCommand('.bio 6282'), { command: 'getbio', text: '6282' })
+  assert.deepEqual(parseCommand('.altt on'), { command: 'antilinktt', text: 'on' })
+  assert.deepEqual(parseCommand('.uv'), { command: 'upvote', text: '' })
+  const db = {}
+  for (const c of ['mute', 'sider', 'vote', 'upvote', 'antitoxic', 'antilinktt', 'ephemeral', 'getbio', 'react', 'invite', 'totag'])
+    for (let i = 0; i < FREE_DAILY_LIMIT + 2; i++)
+      assert.equal(consume('628555@s.whatsapp.net', c, db, '2026-12-30').ok, true, c)
+  assert.match(MENU, /\.sider/)
+  assert.match(MENU, /\.vote/)
+  assert.match(MENU, /\.antitoxic/)
+  assert.match(grupPlugin.command.source, /antilinktg/)
+})

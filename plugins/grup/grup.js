@@ -1,8 +1,10 @@
 // Manajemen grup AKSPEN — fitur grup warisan yang murni Baileys,
 // tanpa API luar. Yang dibuang hanya fitur API luar/mati.
 import { downloadMediaMessage } from 'baileys'
-import { groupSettings, setGroupSetting, parseTargets, parseOnOff, validClock, topChat } from '../../lib/group.js'
-import { card, err, ok as ok2, usage, head, row, bullet } from '../../lib/ui.js'
+import { groupSettings, setGroupSetting, parseTargets, parseOnOff, validClock, topChat,
+  silentMembers, getVote, startVote, castVote, delVote, voteCounts,
+  cleanBadword, DEFAULT_BADWORDS, parseEphemeral, ephemeralLabel, LINK_TYPES } from '../../lib/group.js'
+import { card, err, ok as ok2, usage, head, row, bullet, bar } from '../../lib/ui.js'
 
 const needBotAdmin = (m, isBotAdmin) => isBotAdmin ? null : m.reply(err('Grup AKSPEN','Bot harus jadi admin grup dulu ya.'))
 
@@ -23,6 +25,9 @@ let handler = async (m, { conn, command, text, isAdmin, isBotAdmin, groupMetadat
       '', '*Pengaturan Bot*',
       bullet(`Welcome ${s.welcome?'nyala':'mati'} · Goodbye ${s.goodbye?'nyala':'mati'}`),
       bullet(`Antilink ${s.antilink?'nyala':'mati'} · Antispam ${s.antispam?'nyala':'mati'}`),
+      bullet(`Antitoxic ${s.antitoxic?'nyala':'mati'} · Mute ${s.mute?'nyala (member diabaikan)':'mati'}`),
+      ...(Object.keys(LINK_TYPES).some(t=>s['antilink'+t])
+        ?[bullet('Antilink jenis: '+Object.keys(LINK_TYPES).filter(t=>s['antilink'+t]).map(t=>t.toUpperCase()).join(', '))]:[]),
       bullet(`Auto-acc ${s.autoacc?'nyala':'mati'}`),
       ...(s.opentime?[bullet(`Buka otomatis ${s.opentime} WIB`)]:[]),
       ...(s.closetime?[bullet(`Tutup otomatis ${s.closetime} WIB`)]:[]),
@@ -38,6 +43,35 @@ let handler = async (m, { conn, command, text, isAdmin, isBotAdmin, groupMetadat
     if (!top.length) return m.reply(card('Paling Aktif','Belum ada data chat tercatat.'))
     return conn.sendMessage(m.chat, { text: card('Paling Aktif di Grup', top.map(([n,c],i)=>`*${i+1}.* @${n} — ${c} pesan`).join('\n')), mentions: top.map(([n]) => n + '@s.whatsapp.net') }, { quoted: m.raw })
   }
+  // Vote: admin yang membuka (.vote), member ikut memilih.
+  if (['upvote', 'downvote', 'checkvote'].includes(cmd)) {
+    const vote = cmd === 'checkvote' ? getVote(m.chat) : castVote(m.chat, m.sender, cmd === 'downvote' ? 'down' : 'up')
+    if (!vote) return m.reply(card('Vote Grup','Belum ada vote berjalan. Admin bisa mulai pakai `.vote <topik>`.'))
+    const c = voteCounts(vote)
+    return m.reply(card('Vote Grup',[
+      `*${vote.topic}*`, '',
+      `👍 Setuju — *${c.up}*`, bar(c.up, c.up + c.down),
+      `👎 Tidak — *${c.down}*`, bar(c.down, c.up + c.down), '',
+      '_`.upvote` / `.downvote`, satu suara per orang, boleh ganti._',
+    ].join('\n')))
+  }
+  if (cmd === 'getbio') {
+    const target = parseTargets(m, text)[0] || m.sender
+    if (!target || target.endsWith('@lid')) return m.reply(err('Bio Member','Nomornya belum terbaca (LID), coba tulis nomornya: `.getbio 628xxxxxxxxxx`.'))
+    if (typeof conn.fetchStatus !== 'function') return m.reply(err('Bio Member','Fitur bio tidak tersedia di koneksi bot ini.'))
+    const res = await conn.fetchStatus(target).catch(() => null)
+    const entry = Array.isArray(res) ? res[0] : null
+    const bio = typeof entry?.status === 'string' ? entry.status : entry?.status?.status
+    if (!bio) return m.reply(card('Bio Member',`@${target.split('@')[0]} tidak memasang bio, atau bionya disembunyikan dari bot.`))
+    return conn.sendMessage(m.chat, { text: card('Bio Member',`@${target.split('@')[0]}\n\n${bio}`), mentions: [target] }, { quoted: m.raw })
+  }
+  if (cmd === 'react') {
+    const emoji = (text || '').trim().split(/\s+/)[0]
+    if (!m.quoted?.key) return m.reply(usage('Reaksi','.react ❤️','Reply pesan yang mau direaksi dulu.'))
+    if (!emoji) return m.reply(usage('Reaksi','.react ❤️','Tulis emojinya sesudah command.'))
+    await conn.sendMessage(m.chat, { react: { text: emoji, key: m.quoted.key } })
+    return
+  }
   if (!isAdmin) return m.reply(err('Grup AKSPEN','Khusus admin grup ya.'))
 
   if (cmd === 'linkgrup' || cmd === 'link') {
@@ -50,6 +84,85 @@ let handler = async (m, { conn, command, text, isAdmin, isBotAdmin, groupMetadat
     const admins = participants.filter(p => p.admin).map(p => p.id)
     return conn.sendMessage(m.chat, { text: `${head('👑','Perhatian Admin')}\n\n${text||'Mohon perhatian admin.'}\n\n${admins.map(j=>'@'+j.split('@')[0]).join(' ')}`, mentions: admins }, { quoted: m.raw })
   }
+  if (cmd === 'sider' || cmd === 'silentreader') {
+    const silent = silentMembers(participants, s.chatCounts || {}, [conn.user?.id, conn.user?.lid])
+    if (!silent.length) return m.reply(card('Silent Reader','Semua member sudah pernah chat di grup ini. 🎉'))
+    const shown = silent.slice(0, 30)
+    return conn.sendMessage(m.chat, {
+      text: card('Silent Reader',[
+        `*${silent.length}* dari ${participants.length} member belum pernah chat:`, '',
+        ...shown.map(p => bullet('@' + (p.phoneNumber || p.id).split('@')[0])),
+        ...(silent.length > shown.length ? ['', `_…dan ${silent.length - shown.length} lainnya._`] : []),
+      ].join('\n')),
+      mentions: shown.map(p => p.id),
+    }, { quoted: m.raw })
+  }
+  if (cmd === 'vote') {
+    if (!text) return m.reply(usage('Vote Grup','.vote <topik>','Member memilih pakai `.upvote` / `.downvote`.'))
+    if (getVote(m.chat)) return m.reply(err('Vote Grup','Masih ada vote berjalan. Cek `.checkvote`, atau tutup dulu pakai `.delvote`.'))
+    startVote(m.chat, text, m.sender)
+    return m.reply(card('Vote Grup',`*${text.slice(0, 200)}*\n\n👍 \`.upvote\` — setuju\n👎 \`.downvote\` — tidak\nHasil: \`.checkvote\``))
+  }
+  if (cmd === 'delvote') {
+    const vote = delVote(m.chat)
+    if (!vote) return m.reply(card('Vote Grup','Tidak ada vote berjalan.'))
+    const c = voteCounts(vote)
+    return m.reply(ok2('Vote Ditutup',`*${vote.topic}*\n👍 Setuju *${c.up}* · 👎 Tidak *${c.down}*`))
+  }
+  if (cmd === 'totag') {
+    if (!m.quoted?.key) return m.reply(usage('Tag Semua','.totag','Reply pesan yang mau diteruskan ke semua member.'))
+    const body = m.quoted.text || text
+    if (!body) return m.reply(err('Tag Semua','Pesan yang di-reply tidak ada teksnya, tidak bisa diteruskan.'))
+    return conn.sendMessage(m.chat, {
+      text: `${body}\n\n${mentionsAll.map(j => '@' + j.split('@')[0]).join(' ')}`,
+      mentions: mentionsAll,
+    }, { quoted: m.raw })
+  }
+  if (cmd === 'ephemeral' || cmd === 'pesansementara') {
+    if (needBotAdmin(m, isBotAdmin)) return
+    const seconds = parseEphemeral(text)
+    if (seconds === null) return m.reply(usage('Pesan Sementara','.ephemeral 24jam','Pilihan: `24jam`, `7hari`, `90hari`, atau `off`.'))
+    if (typeof conn.groupToggleEphemeral !== 'function') return m.reply(err('Pesan Sementara','Fitur pesan sementara tidak tersedia di koneksi bot ini.'))
+    await conn.groupToggleEphemeral(m.chat, seconds)
+    return m.reply(ok2('Pesan Sementara', seconds
+      ? `Pesan baru di grup ini hilang otomatis sesudah ${ephemeralLabel(seconds)}.`
+      : 'Pesan sementara dimatikan, pesan tidak hilang otomatis.'))
+  }
+  if (cmd === 'invite' || cmd === 'undang') {
+    if (needBotAdmin(m, isBotAdmin)) return
+    // Satu nomor saja per command, biar tidak jadi alat spam undangan.
+    const target = parseTargets(m, text)[0]
+    if (!target || target.endsWith('@lid')) return m.reply(usage('Undang Member','.invite 628xxxxxxxxxx','Satu nomor saja; link grup dikirim ke nomor itu.'))
+    if (participants.some(p => p.id === target || p.phoneNumber === target)) return m.reply(card('Undang Member',`@${target.split('@')[0]} sudah jadi member grup ini.`))
+    const code = await conn.groupInviteCode(m.chat)
+    await conn.sendMessage(target, {
+      text: card('Undangan Grup',`Kamu diundang gabung grup *${groupMetadata.subject}*.\n\nhttps://chat.whatsapp.com/${code}`),
+      linkPreview: null,
+    })
+    return m.reply(ok2('Undang Member',`Link undangan dikirim ke @${target.split('@')[0]}.`))
+  }
+  if (['addbadword', 'delbadword', 'listbadword'].includes(cmd)) {
+    const custom = s.badwords || []
+    if (cmd === 'listbadword') {
+      return m.reply(card('Kata Terlarang',[
+        `Antitoxic: *${s.antitoxic ? 'nyala' : 'mati'}* (\`.antitoxic on/off\`)`,
+        `Bawaan bot: *${DEFAULT_BADWORDS.length} kata kasar umum* selalu ikut disaring.`,
+        '', '*Custom grup ini*',
+        ...(custom.length ? custom.map(w => bullet(w)) : ['_Belum ada. Tambah pakai `.addbadword <kata>`._']),
+      ].join('\n')))
+    }
+    const word = cleanBadword(text)
+    if (!word) return m.reply(usage('Kata Terlarang',`.${cmd} <kata>`))
+    if (cmd === 'addbadword') {
+      if (DEFAULT_BADWORDS.includes(word)) return m.reply(card('Kata Terlarang',`"${word}" sudah termasuk daftar bawaan bot.`))
+      if (custom.includes(word)) return m.reply(card('Kata Terlarang',`"${word}" sudah ada di daftar grup ini.`))
+      setGroupSetting(m.chat, { badwords: [...custom, word] })
+      return m.reply(ok2('Kata Terlarang',`"${word}" ditambahkan.${s.antitoxic ? '' : ' Nyalakan `.antitoxic on` biar disaring.'}`))
+    }
+    if (!custom.includes(word)) return m.reply(card('Kata Terlarang',`"${word}" tidak ada di daftar custom grup ini${DEFAULT_BADWORDS.includes(word) ? ' (itu kata bawaan bot, tidak bisa dihapus)' : ''}.`))
+    setGroupSetting(m.chat, { badwords: custom.filter(w => w !== word) })
+    return m.reply(ok2('Kata Terlarang',`"${word}" dihapus dari daftar grup ini.`))
+  }
   if (cmd === 'polling' || cmd === 'poll') {
     const [q, ...opts] = (text || '').split('|').map(x => x.trim()).filter(Boolean)
     if (!q || opts.length < 2) return m.reply(usage('Polling','.polling Pertanyaan? | Pilihan 1 | Pilihan 2'))
@@ -60,9 +173,13 @@ let handler = async (m, { conn, command, text, isAdmin, isBotAdmin, groupMetadat
     if (!m.quoted?.key) return m.reply(usage('Hapus Pesan','.del','Reply pesan yang mau dihapus dulu.'))
     await conn.sendMessage(m.chat, { delete: m.quoted.key }); return
   }
-  const toggles = { welcome: 'sambutan member baru', goodbye: 'pesan member keluar', antilink: 'antilink', antispam: 'antispam', autoacc: 'auto-terima permintaan gabung' }
+  const toggles = { welcome: 'sambutan member baru', goodbye: 'pesan member keluar', antilink: 'antilink', antispam: 'antispam', autoacc: 'auto-terima permintaan gabung',
+    mute: 'mute (command member diabaikan, admin tetap dilayani)', antitoxic: 'antitoxic (kata kasar dihapus)',
+    antilinkgc: 'antilink grup WA', antilinkwa: 'antilink wa.me', antilinktt: 'antilink TikTok',
+    antilinkig: 'antilink Instagram', antilinkyt: 'antilink YouTube', antilinkfb: 'antilink Facebook',
+    antilinktg: 'antilink Telegram' }
   if (toggles[cmd]) {
-    if (['antilink', 'antispam', 'autoacc'].includes(cmd) && needBotAdmin(m, isBotAdmin)) return
+    if (cmd !== 'mute' && cmd !== 'welcome' && cmd !== 'goodbye' && needBotAdmin(m, isBotAdmin)) return
     const on = parseOnOff(text)
     if (on === null) return m.reply(usage('Pengaturan Grup',`.${cmd} on / .${cmd} off`,`Sekarang: ${s[cmd]?'nyala':'mati'}.`))
     setGroupSetting(m.chat, { [cmd]: on })
@@ -138,8 +255,8 @@ let handler = async (m, { conn, command, text, isAdmin, isBotAdmin, groupMetadat
     return m.reply(ok ? ok2('Member Grup',`${ok} orang ${label}.`) : err('Member Grup',`Gagal ${label}. Cek nomor/privasi WA-nya.`))
   }
 }
-handler.help = ['infogrup', 'listadmin', 'totalchat', 'tagall [pesan]', 'hidetag [pesan]', 'tagadmin [pesan]', 'polling tanya | a | b', 'welcome on/off', 'setwelcome <teks>', 'goodbye on/off', 'setbye <teks>', 'antilink on/off', 'antispam on/off', 'autoacc on/off', 'acc', 'reject', 'kick @nomor', 'add <nomor>', 'promote @nomor', 'demote @nomor', 'open', 'close', 'opentime HH:MM', 'closetime HH:MM', 'lockinfo', 'unlockinfo', 'setname <nama>', 'setdesc <teks>', 'setpp', 'delpp', 'linkgrup', 'resetlink', 'del']
+handler.help = ['infogrup', 'listadmin', 'totalchat', 'tagall [pesan]', 'hidetag [pesan]', 'tagadmin [pesan]', 'totag (reply)', 'polling tanya | a | b', 'vote <topik>', 'upvote', 'downvote', 'checkvote', 'delvote', 'sider', 'getbio @nomor', 'react <emoji> (reply)', 'invite <nomor>', 'mute on/off', 'welcome on/off', 'setwelcome <teks>', 'goodbye on/off', 'setbye <teks>', 'antilink on/off', 'antilinkgc/wa/tt/ig/yt/fb/tg on/off', 'antispam on/off', 'antitoxic on/off', 'addbadword <kata>', 'delbadword <kata>', 'listbadword', 'ephemeral 24jam/7hari/90hari/off', 'autoacc on/off', 'acc', 'reject', 'kick @nomor', 'add <nomor>', 'promote @nomor', 'demote @nomor', 'open', 'close', 'opentime HH:MM', 'closetime HH:MM', 'lockinfo', 'unlockinfo', 'setname <nama>', 'setdesc <teks>', 'setpp', 'delpp', 'linkgrup', 'resetlink', 'del']
 handler.tags = ['grup']
-handler.command = /^(infogrup|grupinfo|listadmin|adminlist|totalchat|totalpesan|linkgrup|link|tagall|hidetag|tagadmin|polling|poll|del|delete|welcome|goodbye|antilink|antispam|autoacc|setwelcome|setintro|setbye|setgoodbye|open|buka|close|tutup|lockinfo|unlockinfo|opentime|closetime|setname|setnamagc|setdesc|setdeskripsi|setpp|setppgc|delpp|delppgc|resetlink|revoke|acc|approve|reject|kick|add|promote|demote)$/i
+handler.command = /^(infogrup|grupinfo|listadmin|adminlist|totalchat|totalpesan|linkgrup|link|tagall|hidetag|tagadmin|totag|polling|poll|del|delete|welcome|goodbye|antilink|antilinkgc|antilinkwa|antilinktt|antilinkig|antilinkyt|antilinkfb|antilinktg|antispam|antitoxic|addbadword|delbadword|listbadword|autoacc|mute|sider|silentreader|vote|upvote|downvote|checkvote|delvote|ephemeral|pesansementara|getbio|react|invite|undang|setwelcome|setintro|setbye|setgoodbye|open|buka|close|tutup|lockinfo|unlockinfo|opentime|closetime|setname|setnamagc|setdesc|setdeskripsi|setpp|setppgc|delpp|delppgc|resetlink|revoke|acc|approve|reject|kick|add|promote|demote)$/i
 handler.group = true
 export default handler

@@ -44,6 +44,18 @@ open/close, setname/setdesc/setpp, link, acc. Nyalakan per grup dari chat:
 Teks sambutan: `.setwelcome Halo @user, selamat datang di @group!`
 Jadwal: `.opentime 07:00` + `.closetime 22:00` (WIB), matikan `.opentime off`.
 
+Fitur grup lain (admin grup): `.mute on` bot diam buat member (command
+admin tetap jalan, `.mute off` buat nyalakan lagi), `.sider` cek member
+yang belum pernah chat, `.vote <topik>` voting (member `.upvote` /
+`.downvote` / `.checkvote`, admin `.delvote`), `.antitoxic on` hapus
+kata kasar (+ `.addbadword <kata>`, `.delbadword <kata>`,
+`.listbadword`), antilink per jenis `.antilinkgc/.antilinkwa/.antilinktt/
+.antilinkig/.antilinkyt/.antilinkfb/.antilinktg on/off`,
+`.ephemeral 24jam/7hari/90hari/off` pesan sementara,
+`.invite <nomor>` kirim link undangan ke satu nomor, `.totag` reply
+pesan buat meneruskan + tag semua member. Member bisa `.getbio @nomor`
+dan `.react <emoji>` sambil reply pesan.
+
 ## Daftar akun
 Member daftar dari chat pribadi bot: `.daftar Nama Lengkap | username | email | password` — akunnya sama kayak web AKSPEN, klik link verifikasi di email.
 

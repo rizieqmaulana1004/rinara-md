@@ -47,11 +47,23 @@ owner aktifkan manual sesudah pembayaran di luar bot:
 `.premium`. Buat member bisa pakai, owner nyalakan mode `.public`.
 
 ### 👥 Grup (murni Baileys, tanpa API luar)
-Member: `.infogrup` · `.listadmin` · `.totalchat`.
-Admin grup: `.tagall` · `.hidetag` · `.tagadmin` · `.polling tanya | a | b` ·
+Member: `.infogrup` · `.listadmin` · `.totalchat` · `.getbio @nomor`
+(bio WA member) · `.react <emoji>` (reply pesan) ·
+`.upvote` / `.downvote` / `.checkvote` (ikut vote admin).
+Admin grup: `.tagall` · `.hidetag` · `.tagadmin` · `.totag` (reply,
+teruskan + tag semua) · `.polling tanya | a | b` ·
+`.vote <topik>` + `.delvote` (voting setuju/tidak, satu suara per
+orang) · `.sider` (member belum pernah chat) ·
+`.invite <nomor>` (kirim link undangan ke satu nomor) ·
+`.mute on/off` (bot diam: command member diabaikan, admin tetap) ·
 `.welcome on/off` + `.setwelcome <teks @user @group>` ·
 `.goodbye on/off` + `.setbye <teks>` · `.antilink on/off` (hapus link
-non-admin) · `.antispam on/off` (>5 pesan/10 detik dihapus) ·
+non-admin) · antilink per jenis `.antilinkgc` (grup WA) `.antilinkwa`
+`.antilinktt` `.antilinkig` `.antilinkyt` `.antilinkfb` `.antilinktg`
+on/off · `.antispam on/off` (>5 pesan/10 detik dihapus) ·
+`.antitoxic on/off` + `.addbadword/.delbadword/.listbadword` (kata
+kasar bawaan + custom per grup dihapus) ·
+`.ephemeral 24jam/7hari/90hari/off` (pesan sementara grup) ·
 `.kick/add/promote/demote @nomor` (bisa banyak target) ·
 `.open` · `.close` · `.opentime/closetime HH:MM` (jadwal WIB) ·
 `.lockinfo` · `.unlockinfo` · `.setname` · `.setdesc` · `.setpp` ·

@@ -4,7 +4,7 @@ import { readdirSync } from 'fs'
 import { join, dirname } from 'path'
 import { fileURLToPath, pathToFileURL } from 'url'
 import { config } from './config.js'
-import { groupSettings, hasLink, isSpam, countChat } from './lib/group.js'
+import { groupSettings, hasLink, isSpam, countChat, linkTypeHit, findBadword } from './lib/group.js'
 import { consume, limitMessage } from './lib/limit.js'
 import { err } from './lib/ui.js'
 import { belajar } from './lib/belajar.js'
@@ -131,19 +131,26 @@ export async function handleMessage(conn, raw) {
     }
   }
 
-  // Fitur grup murni Baileys: hitung chat, antilink, antispam.
+  // Fitur grup murni Baileys: hitung chat, antilink (umum + per
+  // jenis), antispam, antitoxic. Admin & owner tidak kena hapus.
+  const gs = isGroup ? groupSettings(chat) : null
   if (isGroup) {
     countChat(chat, sender)
-    const gs = groupSettings(chat)
     const linkHit = gs.antilink && hasLink(text)
+    const typeHit = linkHit ? null : linkTypeHit(text, gs)
     const spamHit = gs.antispam && isSpam(chat, sender)
-    if ((linkHit || spamHit) && !isOwner) {
+    const toxicHit = gs.antitoxic ? findBadword(text, gs.badwords) : null
+    if ((linkHit || typeHit || spamHit || toxicHit) && !isOwner) {
       try {
         const meta = await conn.groupMetadata(chat)
         const senderAdmin = meta.participants.find(p => p.id === sender || normalizeNumber(p.id) === normalizeNumber(sender) || p.phoneNumber === sender || p.lid === sender)?.admin
         if (!senderAdmin) {
           await conn.sendMessage(chat, { delete: raw.key })
-          await m.reply(err('Grup AKSPEN', linkHit ? 'Link tidak boleh dibagikan di grup ini ya.' : 'Jangan spam ya, pesanmu dihapus.'))
+          await m.reply(err('Grup AKSPEN', toxicHit
+            ? 'Jaga bahasa ya, pesan berkata kasar dihapus.'
+            : spamHit && !linkHit && !typeHit
+              ? 'Jangan spam ya, pesanmu dihapus.'
+              : `${typeHit ? typeHit[0].toUpperCase() + typeHit.slice(1) : 'Link'} tidak boleh dibagikan di grup ini ya.`))
           return
         }
       } catch { /* bot bukan admin / gagal hapus: diamkan */ }
@@ -155,6 +162,12 @@ export async function handleMessage(conn, raw) {
     // Chat biasa: jawaban Tes Pemahaman (A/B/C/D atau 1-4, atau batal)
     // dari pengirim yang lagi tes di chat ini. Selain itu abaikan.
     if (state.selfMode && !isOwner) return
+    // Grup di-mute: bot diam buat member, admin/owner tetap dilayani.
+    if (gs?.mute && !isOwner) {
+      const meta = await conn.groupMetadata(chat).catch(() => null)
+      const senderAdmin = meta?.participants.find(p => p.id === sender || normalizeNumber(p.id) === normalizeNumber(sender) || p.phoneNumber === sender || p.lid === sender)?.admin
+      if (!senderAdmin) return
+    }
     await belajar.handleAnswer(m).catch(e => console.error('[tes]', e.message))
     return
   }
@@ -182,6 +195,10 @@ export async function handleMessage(conn, raw) {
     }
   }
   if (plugin.admin && !isAdmin) return m.reply(err('Grup AKSPEN','Khusus admin grup ya.'))
+  // Mute grup: command member diabaikan diam-diam (termasuk .mute
+  // dari member), command admin grup/owner tetap jalan — jadi admin
+  // selalu bisa .mute off lagi.
+  if (gs?.mute && !isAdmin && !isOwner) return
 
   // Limit harian: free terbatas, premium/owner tanpa limit.
   const quota = consume(sender, parsed.command, undefined, undefined, parsed.text)
