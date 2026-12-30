@@ -121,6 +121,7 @@ test('cover: parse respons url/b64/data-uri/relatif + invalid', () => {
     'https://akspenrusa.my.id/media/c.png')
   const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 9, 9])
   for (const data of [{ b64: png.toString('base64') },
+      { b64_json: png.toString('base64') },
       { image_base64: png.toString('base64') },
       { image: `data:image/png;base64,${png.toString('base64')}` }]) {
     const r = parseCoverResponse(data)
@@ -149,6 +150,22 @@ test('cover: POST /bot/cover + token, tanpa token, error server', async () => {
   await assert.rejects(
     () => generateCover('tema', { env: { AKSPEN_BOT_TOKEN: 't' }, fetchFn: limited }),
     e => e.code === 'rate_limited')
+  // 502 ai_image_unavailable: prompt cover final dari server
+  // diteruskan, dan handler menampilkannya ke member.
+  const unavailable = async () => ({ ok: false, status: 502,
+    json: async () => ({ error: 'ai_image_unavailable',
+      prompt: 'Book cover illustration, portrait 2:3, no text.' }) })
+  await assert.rejects(
+    () => generateCover('tema', { env: { AKSPEN_BOT_TOKEN: 't' }, fetchFn: unavailable }),
+    e => e.code === 'ai_image_unavailable' && /portrait 2:3/.test(e.prompt))
+  const handler = createGeneratorHandler({ premiumFn: () => true,
+    coverFn: async () => { throw Object.assign(
+      new Error('ai_image_unavailable'),
+      { code: 'ai_image_unavailable', prompt: 'PROMPT-COVER-SIAP-PAKAI' }) } })
+  const a = mMock()
+  await handler(a.m, { command: 'gencover', text: 'Senja | romance', isOwner: false })
+  assert.match(a.sent.join('\n'), /PROMPT-COVER-SIAP-PAKAI/)
+  assert.doesNotMatch(a.sent.join('\n'), /Generatornya gagal jalan/)
 })
 
 test('generator: busy guard + error AI ramah', async () => {

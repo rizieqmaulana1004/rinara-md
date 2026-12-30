@@ -40,6 +40,11 @@ function errorMessage(label, e) {
     return err(label, 'Token bot ditolak server AKSPEN.\nAdmin: cek env AKSPEN_BOT_TOKEN di bot, samakan dengan server, restart bot.')
   if (e.code === 'rate_limited')
     return err(label, 'Lagi ramai, tunggu sebentar lalu coba lagi ya.')
+  if (e.code === 'ai_image_unavailable')
+    return err(label, 'Provider gambar lagi tidak bisa generate cover.' +
+      (e.prompt
+        ? `\n\nPrompt cover siap pakai (tempel ke generator gambar lain):\n\`\`\`\n${e.prompt}\n\`\`\``
+        : '\nCoba lagi sebentar ya.'))
   if (e.code === 'ai_upstream_error' || e.code === 'cover_invalid')
     return err(label, 'Provider AI web lagi bermasalah.\nCoba lagi sebentar ya.')
   if (e.name === 'TimeoutError' || e.name === 'AbortError')
