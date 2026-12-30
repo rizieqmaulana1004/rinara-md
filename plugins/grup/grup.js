@@ -2,7 +2,7 @@
 // tanpa API luar. Yang dibuang hanya fitur API luar/mati.
 import { downloadMediaMessage } from 'baileys'
 import { groupSettings, setGroupSetting, parseTargets, parseOnOff, validClock, topChat } from '../../lib/group.js'
-import { card, err, ok as ok2, usage, head, row } from '../../lib/ui.js'
+import { card, err, ok as ok2, usage, head, row, bullet } from '../../lib/ui.js'
 
 const needBotAdmin = (m, isBotAdmin) => isBotAdmin ? null : m.reply(err('Grup AKSPEN','Bot harus jadi admin grup dulu ya.'))
 
@@ -21,22 +21,22 @@ let handler = async (m, { conn, command, text, isAdmin, isBotAdmin, groupMetadat
       row('Member',participants.length),row('Admin',admins.length),row('Dibuat',created),
       row('Status',groupMetadata.announce?'🔒 Tertutup · admin saja chat':'🔓 Terbuka'),
       '', '*Pengaturan Bot*',
-      `├ Welcome ${s.welcome?'nyala':'mati'} · Goodbye ${s.goodbye?'nyala':'mati'}`,
-      `├ Antilink ${s.antilink?'nyala':'mati'} · Antispam ${s.antispam?'nyala':'mati'}`,
-      `├ Auto-acc ${s.autoacc?'nyala':'mati'}`,
-      ...(s.opentime?[`├ Buka otomatis ${s.opentime} WIB`]:[]),
-      ...(s.closetime?[`├ Tutup otomatis ${s.closetime} WIB`]:[]),
+      bullet(`Welcome ${s.welcome?'nyala':'mati'} · Goodbye ${s.goodbye?'nyala':'mati'}`),
+      bullet(`Antilink ${s.antilink?'nyala':'mati'} · Antispam ${s.antispam?'nyala':'mati'}`),
+      bullet(`Auto-acc ${s.autoacc?'nyala':'mati'}`),
+      ...(s.opentime?[bullet(`Buka otomatis ${s.opentime} WIB`)]:[]),
+      ...(s.closetime?[bullet(`Tutup otomatis ${s.closetime} WIB`)]:[]),
       ...(groupMetadata.desc?['','*Deskripsi*',groupMetadata.desc]:[]),
     ].join('\n')))
   }
   if (cmd === 'listadmin' || cmd === 'adminlist') {
     const admins = participants.filter(p => p.admin).map(p => p.id)
-    return conn.sendMessage(m.chat, { text: card('Admin Grup', admins.map(j=>'├ @'+j.split('@')[0]).join('\n')||'Belum ada admin.'), mentions: admins }, { quoted: m.raw })
+    return conn.sendMessage(m.chat, { text: card('Admin Grup', admins.map(j=>bullet('@'+j.split('@')[0])).join('\n')||'Belum ada admin.'), mentions: admins }, { quoted: m.raw })
   }
   if (cmd === 'totalchat' || cmd === 'totalpesan') {
     const top = topChat(m.chat)
     if (!top.length) return m.reply(card('Paling Aktif','Belum ada data chat tercatat.'))
-    return conn.sendMessage(m.chat, { text: card('Paling Aktif di Grup', top.map(([n,c],i)=>`${i+1}. @${n} — ${c} pesan`).join('\n')), mentions: top.map(([n]) => n + '@s.whatsapp.net') }, { quoted: m.raw })
+    return conn.sendMessage(m.chat, { text: card('Paling Aktif di Grup', top.map(([n,c],i)=>`*${i+1}.* @${n} — ${c} pesan`).join('\n')), mentions: top.map(([n]) => n + '@s.whatsapp.net') }, { quoted: m.raw })
   }
   if (!isAdmin) return m.reply(err('Grup AKSPEN','Khusus admin grup ya.'))
 
@@ -80,7 +80,7 @@ let handler = async (m, { conn, command, text, isAdmin, isBotAdmin, groupMetadat
     if (needBotAdmin(m, isBotAdmin)) return
     const open = cmd === 'open' || cmd === 'buka'
     await conn.groupSettingUpdate(m.chat, open ? 'not_announcement' : 'announcement')
-    return m.reply(ok(open?'Grup Dibuka':'Grup Ditutup', open?'Semua member bisa chat.':'Hanya admin yang bisa chat.'))
+    return m.reply(ok2(open?'Grup Dibuka':'Grup Ditutup', open?'Semua member bisa chat.':'Hanya admin yang bisa chat.'))
   }
   if (cmd === 'lockinfo' || cmd === 'unlockinfo') {
     if (needBotAdmin(m, isBotAdmin)) return

@@ -16,7 +16,7 @@ let handler = async (m, { command, text }) => {
   if (cmd === 'listprem') {
     const rows = listPremium()
     if (!rows.length) return m.reply(card('User Premium','Belum ada user premium.'))
-    return m.reply(card('User Premium', rows.map(([num,until],i)=>`${i+1}. ${num}\n│  sampai ${fmtDate(until)}`).join('\n')))
+    return m.reply(card('User Premium', rows.map(([num,until],i)=>`*${i+1}.* ${num}\n   sampai ${fmtDate(until)}`).join('\n')))
   }
   const [numRaw, daysRaw] = (text || '').trim().split(/\s+/)
   const target = m.mentionedJid?.[0]?.split('@')[0] || numRaw

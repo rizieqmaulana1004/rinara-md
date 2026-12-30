@@ -135,8 +135,19 @@ test('handleMessage: .menu dari LID owner dibalas, non-owner mode self ditolak',
 })
 
 import { MENU } from '../plugins/akspen/menu.js'
-import { card, err } from '../lib/ui.js'
-test('tampilan balasan konsisten, menu tanpa link preview',()=>{assert.match(MENU,/RINARA-MD/);assert.doesNotMatch(MENU,/https?:\/\//);assert.match(MENU,/\.kamus rindu/);assert.match(card('X','isi'),/╭─「/);assert.match(err('X','gagal'),/⚠️ gagal/)})
+import { card, err, ok, usage, bar } from '../lib/ui.js'
+test('tampilan balasan konsisten, menu tanpa link preview',()=>{
+  assert.match(MENU,/🌙 \*RINARA-MD\*/)
+  assert.doesNotMatch(MENU,/https?:\/\//)
+  assert.match(MENU,/\.kamus rindu/)
+  // sistem baru: kepala brand + garis halus, tanpa bingkai kotak lama
+  assert.match(card('X','isi'),/^🌙 \*X\*\n─+\nisi$/)
+  assert.match(err('X','gagal'),/^⚠️ \*X\*\n─+\ngagal$/)
+  assert.match(ok('X','beres'),/^✓ \*X\*/)
+  assert.match(usage('X','.x 1'),/_Cara pakai_\n`\.x 1`/)
+  assert.equal(bar(1,2),'▰▰▰▰▰▱▱▱▱▱')
+  assert.doesNotMatch(MENU,/╭|╰|│|├/)
+})
 
 import { fetchRegistry, formatRegistry, findTool, _resetRegistryCache } from '../lib/registry.js'
 test('registry tools dinamis dari web AKSPEN', async () => {

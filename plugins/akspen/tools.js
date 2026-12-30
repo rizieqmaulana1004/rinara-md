@@ -1,7 +1,7 @@
 import { searchEntries, formatEntries, TOOL_TYPES } from '../../lib/akspen.js'
 import { fetchRegistry, formatRegistry, findTool } from '../../lib/registry.js'
 import { analyze } from '../../lib/analisis.js'
-import { card, usage, row } from '../../lib/ui.js'
+import { card, usage, row, bullet, link } from '../../lib/ui.js'
 
 let handler = async (m, { command, text }) => {
   const cmd = command.toLowerCase()
@@ -21,7 +21,9 @@ let handler = async (m, { command, text }) => {
       return m.reply(await analyze(tool.extra, input))
     }
     if (tool.kind === 'hitung') return handler(m, { command: 'hitung', text: input })
-    return m.reply(card(tool.name, `${tool.desc}\n\n🌐 Buka di web AKSPEN\n│  ${tool.url}`))
+    return m.reply(card(tool.name, `${tool.desc}
+
+${link('Buka di web AKSPEN', tool.url)}`))
   }
   if (cmd === 'hitung') {
     const t = (text || m.quoted?.text || '').trim()
@@ -33,7 +35,7 @@ let handler = async (m, { command, text }) => {
       if (k) freq[k] = (freq[k] || 0) + 1
     }
     const repeated = Object.entries(freq).filter(([, n]) => n > 2).sort((a, b) => b[1] - a[1]).slice(0, 5)
-    return m.reply(card('Hitung Kata', [row('Kata',words.length),row('Karakter',t.length),row('Kalimat',(t.match(/[.!?]+/g)||[]).length||1),...(repeated.length?['',`*Kata berulang*`,repeated.map(([w,n])=>`├ ${w} — ${n}x`).join('\n')]:[])].join('\n')))
+    return m.reply(card('Hitung Kata', [row('Kata',words.length),row('Karakter',t.length),row('Kalimat',(t.match(/[.!?]+/g)||[]).length||1),...(repeated.length?['',`*Kata berulang*`,repeated.map(([w,n])=>bullet(`${w} — ${n}x`)).join('\n')]:[])].join('\n')))
   }
   const q = (text || '').trim()
   if (!q) return m.reply(usage(cmd[0].toUpperCase()+cmd.slice(1)+' AKSPEN',`.${cmd} rindu`))
