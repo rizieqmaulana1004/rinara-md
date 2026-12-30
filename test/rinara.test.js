@@ -77,3 +77,7 @@ test('limit free harian + premium tanpa limit', () => {
   addPremium('628222', 30, db)
   for (let i = 0; i < FREE_DAILY_LIMIT + 5; i++) assert.equal(consume(jid, 'kamus', db, '2026-12-30').ok, true)
 })
+
+import { parseDaftar, registerAkspen, daftarAllowed } from '../lib/register.js'
+import test2 from 'node:test'; import assert2 from 'node:assert'
+test2('daftar parse+register mock', async()=>{ const d=parseDaftar('Rina Amelia | Rina.A | Rina@Email.com | passwordkuat123'); assert2.equal(d.username,'rina.a'); assert2.equal(parseDaftar('kurang'),null); let sent; const r=await registerAkspen(d, async(u,o)=>{sent=JSON.parse(o.body); return {ok:true,json:async()=>({user:{username:'rina.a'}})}}); assert2.equal(r.ok,true); assert2.equal(sent.password_confirmation,sent.password); const bad=await registerAkspen(d, async()=>({ok:false,status:409,json:async()=>({error:{code:'email_taken'}})})); assert2.match(bad.message,/sudah terdaftar/); assert2.equal(daftarAllowed('6281@s.whatsapp.net',0),true) })

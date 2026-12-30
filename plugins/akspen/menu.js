@@ -3,6 +3,9 @@ import { AKSPEN_WEB, formatInfo } from '../../lib/akspen.js'
 export const MENU = `🌙 *Rinara-MD — Bot AKSPEN RUSA*
 ${AKSPEN_WEB}
 
+*👤 Akun*
+*.daftar* — bikin akun AKSPEN (sama kayak web)
+
 *📚 Belajar*
 *.materi [kata]* — daftar/cari materi
 *.novel [kata]* — novel member terbaru/cari
