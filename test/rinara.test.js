@@ -136,17 +136,18 @@ test('handleMessage: .menu dari LID owner dibalas, non-owner mode self ditolak',
 
 import { MENU } from '../plugins/akspen/menu.js'
 import { card, err, ok, usage, bar } from '../lib/ui.js'
-test('tampilan balasan konsisten, menu tanpa link preview',()=>{
-  assert.match(MENU,/🌙 \*RINARA-MD\*/)
+test('tampilan balasan premium: box dekoratif konsisten, menu tanpa link',()=>{
+  assert.match(MENU,/╭─❒ 🌙 \*Rinara-MD\*/)
   assert.doesNotMatch(MENU,/https?:\/\//)
   assert.match(MENU,/\.kamus rindu/)
-  // sistem baru: kepala brand + garis halus, tanpa bingkai kotak lama
-  assert.match(card('X','isi'),/^🌙 \*X\*\n─+\nisi$/)
-  assert.match(err('X','gagal'),/^⚠️ \*X\*\n─+\ngagal$/)
-  assert.match(ok('X','beres'),/^✓ \*X\*/)
-  assert.match(usage('X','.x 1'),/_Cara pakai_\n`\.x 1`/)
+  assert.match(MENU,/╭─❒ 📚 \*BELAJAR\*/)
+  assert.match(MENU,/Mode — \*/)
+  // sistem ui baru: header box + isi di dalam box + penutup
+  assert.match(card('X','isi'),/^╭─❒ 🌙 \*X\*\n│ isi\n╰─+❒$/)
+  assert.match(err('X','gagal'),/^╭─❒ ⚠️ \*X\*\n│ gagal\n╰─+❒$/)
+  assert.match(ok('X','beres'),/^╭─❒ ✓ \*X\*/)
+  assert.match(usage('X','.x 1'),/💡 _Cara pakai_\n│ `\.x 1`/)
   assert.equal(bar(1,2),'▰▰▰▰▰▱▱▱▱▱')
-  assert.doesNotMatch(MENU,/╭|╰|│|├/)
 })
 
 import { fetchRegistry, formatRegistry, findTool, _resetRegistryCache } from '../lib/registry.js'
@@ -361,8 +362,8 @@ test('belajar: belum tertaut -> pesan tautkan, bukan error mentah', async () => 
 import { belajar as belajarSingleton } from '../lib/belajar.js'
 test('handleMessage: jawaban tes chat biasa diteruskan, menu ada belajar', async () => {
   await loadPlugins()
-  assert.match(MENU, /\.baca <nomor>/)
-  assert.match(MENU, /\.tes <nomor>/)
+  assert.match(MENU, /\.baca 1/)
+  assert.match(MENU, /\.tes 1/)
   assert.match(MENU, /\.tautkan/)
   assert.match(MENU, /\.progres/)
   const sent = []
@@ -389,4 +390,244 @@ test('handleMessage: jawaban tes chat biasa diteruskan, menu ada belajar', async
   for (let i = 0; i < FREE_DAILY_LIMIT + 5; i++) {
     assert.equal(consume('628333@s.whatsapp.net', 'lanjut', db, '2026-12-30').ok, true)
   }
+})
+
+// ---- Webtools WA penuh: 32 slug web + 3 analisis = 35 ----
+import { WEB_TOOLS, WEB_SLUGS, AI_SLUGS, ANALISIS_SLUGS, runLocalTool,
+  createWebTools, formatDifferentiatedEntries, similarity, syllables,
+  bedahImbuhan, extractDifficultWords } from '../lib/webtools.js'
+import { FALLBACK_TOOLS, registryIsFallback } from '../lib/registry.js'
+import { formatToolsMenu } from '../plugins/akspen/tools.js'
+import { buildMenu, menuCaption, MENU_IMAGE } from '../plugins/akspen/menu.js'
+import menuPlugin from '../plugins/akspen/menu.js'
+import { isAnalysisCommand } from '../lib/limit.js'
+
+const TEKS_BAB = 'Rina menatap jendela kamar itu lama sekali. Ia merasa sangat sedih dan takut. "Aku harus pergi sekarang," kata Rina pelan. Bima berdiri di ambang pintu, berumur 17 tahun, lalu berkata bahwa rahasia itu belum boleh dibuka. Kemarin Rina berjanji akan kembali, tetapi besok ia harus berangkat jauh. Tiba-tiba terdengar ketukan keras dari luar.'
+
+test('webtools: 32 slug web terdaftar, mode lengkap, fallback 48', () => {
+  assert.equal(WEB_SLUGS.length, 32)
+  assert.equal(AI_SLUGS.size, 11)
+  assert.equal(Object.keys(ANALISIS_SLUGS).length, 3)
+  const modes = {}
+  for (const s of WEB_SLUGS) modes[WEB_TOOLS[s].mode] = (modes[WEB_TOOLS[s].mode] || 0) + 1
+  assert.deepEqual(modes, { lokal: 15, ai: 11, entries: 3, sesi: 3 })
+  assert.equal(FALLBACK_TOOLS.length, 48)
+  // registry baru: tidak ada kind web (cuma link), semua ai/entries/local/session
+  assert.ok(FALLBACK_TOOLS.every(t => ['ai', 'entries', 'local', 'session'].includes(t.kind)),
+    FALLBACK_TOOLS.filter(t => t.kind === 'web').map(t => t.slug).join(','))
+  // semua slug web ada di fallback registry, tidak ada yang info/link saja
+  for (const s of WEB_SLUGS) assert.ok(FALLBACK_TOOLS.some(t => t.slug === s), s)
+  assert.ok(WEB_SLUGS.every(s => WEB_TOOLS[s].name && 'example' in WEB_TOOLS[s]))
+})
+
+test('webtools lokal: 15 slug jalan tanpa API', () => {
+  let seed = 0.13
+  const rng = () => (seed = (seed * 9301 + 49297) % 233280) / 233280
+  const kasus = [
+    ['cek-ejaan', 'saya pergi kemana aja, ijin dulu ya', /ke mana/],
+    ['nama-tokoh', 'perempuan jawa 5', /Jawa/],
+    ['cek-kemiripan', `${TEKS_BAB} | ${TEKS_BAB}`, /100%/],
+    ['konsistensi-tokoh', TEKS_BAB, /Rina/],
+    ['plot-hole', TEKS_BAB, /Plot Hole/],
+    ['show-dont-tell', TEKS_BAB, /sedih/],
+    ['cek-pov', TEKS_BAB, /POV dominan/],
+    ['tata-bahasa', 'memperjuangkan', /juang/],
+    ['struktur-kalimat', 'Rina membaca novel di perpustakaan.', /S: \*Rina\*/],
+    ['puisi', 'pergi ke pasar membeli ikan / pulang membawa sayur segar / belajar rajin setiap hari / agar cita tercapai benar', /Pola rima/],
+    ['pacing-cliffhanger', TEKS_BAB, /cliffhanger/],
+    ['suara-tokoh-dialog', TEKS_BAB, /Profil suara/],
+    ['linimasa-sastra', 'chairil', /Chairil/],
+    ['false-friends-phrasal-irregular', 'actually', /sebenarnya/],
+    ['bank-kutipan', 'perjuangan', /Kartini|Chairil/],
+  ]
+  for (const [slug, input, re] of kasus) {
+    const out = runLocalTool(slug, input, rng)
+    assert.match(out, /╭─❒/, slug)
+    assert.match(out, re, slug)
+  }
+  // input kependekan -> usage dengan contoh, bukan hasil ngaco
+  assert.match(runLocalTool('cek-pov', 'halo'), /Cara pakai/)
+  assert.match(runLocalTool('cek-kemiripan', 'satu teks saja'), /\|/)
+  assert.equal(similarity(TEKS_BAB, TEKS_BAB).cosine, 1)
+  assert.equal(syllables('pergi'), 2)
+  assert.equal(bedahImbuhan('memperjuangkan').dasar, 'juang')
+  assert.ok(extractDifficultWords('perpustakaan klasik menyimpan naskah kuno').includes('perpustakaan'))
+})
+
+function webtoolsMock(overrides = {}) {
+  const sent = [], aiCalls = [], searchCalls = []
+  const wt = createWebTools({
+    analyze: async (kind, text) => { aiCalls.push([kind, text]); return `hasil ${kind}` },
+    searchEntries: async (type, q) => { searchCalls.push([type, q]); return [
+      { term: q, meaning: 'arti contoh', example: 'Contoh kalimat memakai kata ini.',
+        detail: 'kategori: Kosakata Sastra Klasik; sinonim: kangen; antonim: benci; kemunculan korpus klasik: 3 baris; karya contoh: Habis Gelap Terbitlah Terang — Kartini' },
+    ] },
+    api: { me: async () => ({ user: { full_name: 'Rina Amelia', username: 'rina' },
+      progress: { materials_completed: 3, materials_total: 10 } }) },
+    rng: () => 0.42,
+    ...overrides,
+  })
+  const m = (extra = {}) => ({ chat: '6281234567890@s.whatsapp.net',
+    sender: '6281234567890@s.whatsapp.net', isGroup: false,
+    reply: async t => { sent.push(t) }, ...extra })
+  return { wt, sent, aiCalls, searchCalls, m }
+}
+
+test('webtools AI: 11 slug via analyze(kind=slug)', async () => {
+  const { wt, sent, aiCalls, m } = webtoolsMock()
+  for (const slug of AI_SLUGS) {
+    assert.equal(await wt.handle(m(), slug, 'teks masukan yang cukup panjang buat diproses AI AKSPEN, '.repeat(3)), true, slug)
+    assert.match(sent.at(-1), new RegExp(`hasil ${slug}`), slug)
+  }
+  assert.deepEqual(aiCalls.map(c => c[0]), [...AI_SLUGS])
+  // kependekan -> usage, AI tidak dipanggil
+  const before = aiCalls.length
+  await wt.handle(m(), 'kuis-pemahaman-teks', 'pendek')
+  assert.equal(aiCalls.length, before)
+  assert.match(sent.at(-1), /Cara pakai/)
+  assert.equal(await wt.handle(m(), 'slug-ngaco', 'x'), false)
+})
+
+test('webtools entries: konkordansi/perpustakaan/kosakata bacaan', async () => {
+  const { wt, sent, m } = webtoolsMock()
+  await wt.handle(m(), 'konkordansi-klasik', 'cinta')
+  assert.match(sent.at(-1), /Kemunculan korpus klasik/)
+  assert.match(sent.at(-1), /Kartini/)
+  await wt.handle(m(), 'perpustakaan-klasik', '')
+  assert.match(sent.at(-1), /Sitti Nurbaya/)
+  await wt.handle(m(), 'perpustakaan-klasik', 'kartini')
+  assert.match(sent.at(-1), /Habis Gelap/)
+  await wt.handle(m(), 'kosakata-bacaan-flashcard',
+    'Perpustakaan itu menyimpan naskah kuno tentang perjuangan dan kemerdekaan bangsa.')
+  assert.match(sent.at(-1), /flashcard/)
+})
+
+test('entries dibedakan: tesaurus vs contoh vs etimologi', () => {
+  const results = [{ term: 'rindu', meaning: 'ingin bertemu', example: 'Rindu pada ibu tak pernah padam.',
+    detail: 'kategori: Kosakata Sastra; bahasa: Indonesia; sinonim: kangen, kerinduan; antonim: benci' },
+    { term: 'merindukan', meaning: 'sangat menginginkan', example: '', detail: '' }]
+  const tes = formatDifferentiatedEntries('tesaurus', 'rindu', results)
+  assert.match(tes, /Sinonim:\* kangen/)
+  assert.match(tes, /Antonim:\* benci/)
+  const contoh = formatDifferentiatedEntries('contoh-kalimat', 'rindu', results)
+  assert.match(contoh, /💬 “Rindu pada ibu/)
+  const etim = formatDifferentiatedEntries('etimologi-keluarga-kata', 'rindu', results)
+  assert.match(etim, /Kategori: Kosakata Sastra/)
+  assert.match(etim, /Keluarga kata:\* merindukan/)
+  assert.notEqual(tes, contoh); assert.notEqual(contoh, etim)
+})
+
+test('webtools sesi: tes-cefr jawab satu-satu sampai hasil', async () => {
+  const { wt, sent, m } = webtoolsMock()
+  await wt.handle(m(), 'tes-cefr', 'mulai')
+  assert.match(sent.at(-1), /Soal 1 dari 12/)
+  await wt.handle(m(), 'tes-cefr', 'z')
+  assert.match(sent.at(-1), /a\/b\/c\/d/)
+  // kunci jawaban CEFR: a b c a b b b c b a b b
+  for (const a of 'abca bbbc babb'.replace(/\s/g, '')) await wt.handle(m(), 'tes-cefr', a)
+  assert.match(sent.at(-1), /Hasil Tes CEFR/)
+  assert.match(sent.at(-1), /C1/)
+  await wt.handle(m(), 'tes-cefr', 'mulai')
+  await wt.handle(m(), 'tes-cefr', 'batal')
+  assert.match(sent.at(-1), /dibatalkan/)
+})
+
+test('webtools sesi: flashcard-srs balik/nilai/tambah/daftar', async () => {
+  const { wt, sent, m } = webtoolsMock()
+  await wt.handle(m(), 'flashcard-srs', 'tambah ambang | batas awal')
+  assert.match(sent.at(-1), /Kartu Ditambah/)
+  await wt.handle(m(), 'flashcard-srs', 'daftar')
+  assert.match(sent.at(-1), /ambang/)
+  await wt.handle(m(), 'flashcard-srs', 'mulai')
+  assert.match(sent.at(-1), /Balik kartu/)
+  await wt.handle(m(), 'flashcard-srs', 'bisa') // belum dibalik -> ditolak
+  assert.match(sent.at(-1), /Balik kartunya dulu/)
+  await wt.handle(m(), 'flashcard-srs', 'balik')
+  assert.match(sent.at(-1), /Nilai ingatanmu/)
+  await wt.handle(m(), 'flashcard-srs', 'bisa')
+  assert.match(sent.at(-1), /Kartu|Flashcard/)
+  await wt.handle(m(), 'flashcard-srs', 'batal')
+  assert.match(sent.at(-1), /diakhiri/)
+})
+
+test('webtools sesi: riwayat-analisis info akun tertaut + progres', async () => {
+  const { wt, sent, m } = webtoolsMock()
+  await wt.handle(m(), 'riwayat-analisis', '')
+  assert.match(sent.at(-1), /Rina Amelia/)
+  assert.match(sent.at(-1), /Materi selesai/)
+  assert.match(sent.at(-1), /riwayat-analisis/)
+  // pengirim LID ditolak jujur
+  await wt.handle(m({ sender: '12345@lid' }), 'riwayat-analisis', '')
+  assert.match(sent.at(-1), /belum terbaca/)
+})
+
+test('limit: .tool slug AI/analisis kena limit analisis, sesi bebas', () => {
+  assert.equal(isAnalysisCommand('analisis'), true)
+  assert.equal(isAnalysisCommand('tool', 'analisis-bab teks'), true)
+  assert.equal(isAnalysisCommand('tool', 'tanya-ai halo'), true)
+  assert.equal(isAnalysisCommand('tool', 'translate en: halo'), true)
+  assert.equal(isAnalysisCommand('tool', 'cek-ejaan teks'), false)
+  const db = {}
+  const jid = '628444@s.whatsapp.net'
+  for (let i = 0; i < FREE_DAILY_ANALYSIS; i++)
+    assert.equal(consume(jid, 'tool', db, '2026-12-30', 'tanya-ai halo').ok, true)
+  const blocked = consume(jid, 'tool', db, '2026-12-30', 'analisis-bab teks')
+  assert.equal(blocked.ok, false); assert.equal(blocked.reason, 'analysis')
+  // sesi jawab-satu-satu tidak makan limit
+  for (let i = 0; i < FREE_DAILY_LIMIT + 5; i++)
+    assert.equal(consume(jid, 'tool', db, '2026-12-30', 'tes-cefr a').ok, true)
+  assert.equal(consume(jid, 'tools', db, '2026-12-30').ok, true)
+})
+
+test('registry fallback: API down -> cache lama / fallback statis', async () => {
+  _resetRegistryCache()
+  const down = async () => { throw new Error('network down') }
+  const fb = await fetchRegistry(down)
+  assert.equal(fb.length, 48)
+  assert.equal(registryIsFallback(), true)
+  assert.equal(findTool(fb, 'cek-ejaan').name, 'Cek Ejaan PUEBI/EYD')
+  // fetch berikutnya berhasil -> cache dinamis menggantikan fallback
+  const up = async () => ({ ok: true, json: async () => ({ tools: [
+    { slug: 'tool-baru', category: 'Belajar', name: 'Tool Baru', kind: 'web', url: 'https://x' }] }) })
+  assert.equal((await fetchRegistry(up))[0].slug, 'tool-baru')
+  assert.equal(registryIsFallback(), false)
+  _resetRegistryCache()
+})
+
+test('.tools menu rapi: kategori, contoh input, badge mode, filter', () => {
+  const menu = formatToolsMenu(FALLBACK_TOOLS)
+  assert.match(menu, /48 tools jalan langsung di WhatsApp/)
+  assert.match(menu, /╭─❒ ✍️ \*KEPENULISAN\*/)
+  assert.match(menu, /`\.tool cek-ejaan saya pergi kemana aja, ijin dulu ya` ⚡ lokal/)
+  assert.match(menu, /`\.tool tanya-ai apa beda POV/)
+  assert.match(menu, /🤖 AI Tanya AI/)
+  assert.match(menu, /📝 sesi Tes Level CEFR/)
+  assert.match(menu, /📚 kamus Tesaurus/)
+  const aiSaja = formatToolsMenu(FALLBACK_TOOLS, { filter: 'ai' })
+  assert.match(aiSaja, /tanya-ai/)
+  assert.doesNotMatch(aiSaja, /cek-ejaan/)
+  assert.match(formatToolsMenu(FALLBACK_TOOLS, { fallback: true }), /Daftar cadangan/)
+})
+
+test('menu tandai mode + status, kirim gambar header dulu', async () => {
+  assert.match(buildMenu({ selfMode: true }), /🔒 Self/)
+  assert.match(buildMenu({ selfMode: false, isOwner: true }), /🌐 Public/)
+  assert.match(buildMenu({ selfMode: false, isOwner: true }), /👑 Owner/)
+  assert.match(menuCaption({ selfMode: false }), /Public/)
+  assert.ok(menuCaption({}).length < 1024)
+  assert.match(MENU_IMAGE, /opengraph-image$/)
+  const sent = []
+  const m = { sender: '6281234567890@s.whatsapp.net', chat: '6281234567890@s.whatsapp.net',
+    replyImage: async (url, caption) => sent.push(['image', url, caption]),
+    reply: async t => sent.push(['text', t]) }
+  await menuPlugin(m, { command: 'menu', state: { selfMode: false }, isOwner: true })
+  assert.equal(sent[0][0], 'image')
+  assert.match(sent[0][2], /Public/)
+  assert.match(sent[1][1], /Rinara-MD/)
+  // gambar gagal -> menu teks tetap terkirim
+  sent.length = 0
+  m.replyImage = async () => { throw new Error('gambar gagal') }
+  await menuPlugin(m, { command: 'menu', state: { selfMode: true }, isOwner: false })
+  assert.equal(sent.length, 1)
+  assert.match(sent[0][1], /🔒 Self/)
 })

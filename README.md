@@ -28,8 +28,15 @@ Tes & progres tercatat ke akun web yang sama.
 Command belajar/akun tidak makan limit free harian.
 
 ### 🛠️ Tools bahasa & kepenulisan
-`.kamus` · `.idiom` · `.istilah` · `.kolokasi` · `.aksara` · `.daerah` ·
-`.ipa` · `.konjugasi` · `.hitung` — hasil sama seperti tools di web.
+`.tools` — 48 tools web jalan langsung di WA, per kategori + contoh
+input + badge mode (⚡ lokal · 🤖 AI · 📚 kamus · 📝 sesi). Saring:
+`.tools kepenulisan` / `.tools ai`. Pakai: `.tool <slug> <input>`,
+mis. `.tool cek-ejaan <teks>`, `.tool tanya-ai <pertanyaan>`,
+`.tool tes-cefr mulai` (jawab `.tool tes-cefr a`),
+`.tool flashcard-srs mulai`. Shortcut lama tetap: `.kamus` · `.idiom` ·
+`.istilah` · `.kolokasi` · `.aksara` · `.daerah` · `.ipa` ·
+`.konjugasi` · `.hitung`. Tools AI/analisis lewat `.tool` kena limit
+analisis yang sama kayak command langsungnya.
 
 ### ✍️ Analisis AI
 `.analisis` (bab) · `.dialog` · `.narasi` — skor total + 5 aspek, kekuatan,

@@ -1,59 +1,103 @@
-import { formatInfo } from '../../lib/akspen.js'
-import { card, section, cmd } from '../../lib/ui.js'
+// Menu utama Rinara-MD: gambar header AKSPEN (og:image web) +
+// caption ringkas, lalu menu teks panel-panel kategori. Mode bot
+// (self/public) dan status user (owner/premium/free) ditandai di
+// hero + caption, biar tidak ada yang bingung kenapa bot diam.
+import { formatInfo, AKSPEN_WEB } from '../../lib/akspen.js'
+import { isPremium } from '../../lib/premium.js'
+import { config } from '../../config.js'
+import { hero, panel, cmd, row } from '../../lib/ui.js'
 
-export const MENU = card('RINARA-MD', [
-  '_Bot AKSPEN RUSA_',
+export const MENU_IMAGE = `${AKSPEN_WEB}/opengraph-image`
+export const modeLabel = (selfMode) => selfMode
+  ? '🔒 Self (cuma owner yang direspon)'
+  : '🌐 Public (semua bisa pakai)'
+export const statusLabel = ({ isOwner = false, premium = false } = {}) =>
+  isOwner ? '👑 Owner' : premium ? '⭐ Premium' : '🆓 Free'
+
+export function buildMenu({ selfMode = config.selfMode, isOwner = false, premium = false } = {}) {
+  return [
+    hero('Rinara-MD', [
+      '_Bot AKSPEN RUSA_ 🌙',
+      'Komunitas Aksara Pena Seluruh Indonesia.',
+      'Belajar bahasa & kepenulisan, langsung dari WhatsApp.',
+      '',
+      row('Mode', modeLabel(selfMode)),
+      row('Status kamu', statusLabel({ isOwner, premium })),
+    ]),
+    panel('👤', 'Akun', [
+      cmd('.daftar', 'Bikin akun AKSPEN, sama kayak web'),
+      cmd('.tautkan email | password', 'Hubungkan nomor WA ke akun web (chat pribadi)'),
+      cmd('.akunku', 'Akun yang tertaut ke nomor ini'),
+      cmd('.putuskan', 'Putuskan tautan akun'),
+      cmd('.info', 'Info komunitas & tautan resmi'),
+    ]),
+    panel('📚', 'Belajar', [
+      cmd('.materi dialog', 'Daftar materi bernomor, saring pakai kata'),
+      cmd('.baca 1', 'Baca isi materi per bagian · .lanjut berikutnya'),
+      cmd('.tes 1', 'Tes Pemahaman, jawab A/B/C/D atau 1-4'),
+      cmd('.progres', 'Progres belajar & badge kamu'),
+      cmd('.novel anthophila', 'Novel member, cari judul/penulis'),
+    ]),
+    panel('🔤', 'Tools Bahasa & Kepenulisan', [
+      cmd('.tools', '48 tools web jalan di WA + contoh inputnya'),
+      cmd('.tool cek-ejaan <teks>', '⚡ Cek ejaan PUEBI/EYD lokal'),
+      cmd('.tool tanya-ai <pertanyaan>', '🤖 Tanya AI AKSPEN'),
+      cmd('.tool tes-cefr mulai', '📝 Tes level bahasa Inggris A1–C1'),
+      cmd('.kamus rindu', 'Arti kata'),
+      cmd('.idiom besar kepala', 'Makna idiom'),
+      cmd('.istilah pov', 'Istilah kepenulisan'),
+      cmd('.hitung <teks>', 'Kata, karakter & kata berulang'),
+    ]),
+    panel('✍️', 'Analisis AI', [
+      cmd('.analisis <teks>', 'Analisis bab, skor 5 aspek'),
+      cmd('.dialog <teks>', 'Analisis dialog'),
+      cmd('.narasi <teks>', 'Analisis narasi'),
+      '│    _Atau reply teksnya, lalu ketik command._',
+    ]),
+    panel('👥', 'Grup', [
+      cmd('.infogrup · .listadmin · .totalchat'),
+      cmd('.tagall · .hidetag · .tagadmin · .polling'),
+      cmd('.welcome · .goodbye · .antilink · .antispam'),
+      cmd('.kick · .add · .promote · .demote'),
+      cmd('.open · .close · .setname · .setdesc · .setpp'),
+      cmd('.linkgrup · .resetlink · .acc · .del'),
+      '│    _Pengaturan grup khusus admin._',
+    ]),
+    panel('⭐', 'Premium & Limit', [
+      cmd('.premium', 'Cek status premium'),
+      cmd('.limit', 'Sisa limit hari ini'),
+      '│    Free 20 command/hari · analisis/AI 3/hari',
+      '│    Premium tanpa limit · analisis 24.000 karakter',
+    ]),
+    panel('👑', 'Owner', [
+      cmd('.ping · .self · .public · .restart'),
+      cmd('.addprem · .delprem · .listprem'),
+    ]),
+  ].join('\n\n')
+}
+export const MENU = buildMenu()
+
+export const menuCaption = (opts = {}) => [
+  '🌙 *RINARA-MD — Bot AKSPEN RUSA*',
   'Komunitas Aksara Pena Seluruh Indonesia.',
-  'Belajar bahasa & kepenulisan, langsung dari WhatsApp.',
-  section('👤','Akun'),
-  cmd('.daftar','Bikin akun AKSPEN, sama kayak web'),
-  cmd('.tautkan email | password','Hubungkan nomor WA ke akun web (chat pribadi)'),
-  cmd('.akunku','Akun yang tertaut ke nomor ini'),
-  cmd('.putuskan','Putuskan tautan akun'),
-  cmd('.info','Info komunitas & tautan resmi'),
-  section('📚','Belajar'),
-  cmd('.materi [kata]','Daftar materi bernomor · contoh: `.materi dialog`'),
-  cmd('.baca <nomor>','Baca isi materi per bagian, .lanjut buat berikutnya'),
-  cmd('.tes <nomor>','Tes Pemahaman, jawab A/B/C/D atau 1-4'),
-  cmd('.progres','Progres belajar & badge kamu'),
-  cmd('.novel [kata]','Novel member · contoh: `.novel anthophila`'),
-  section('🔤','Tools Bahasa'),
-  cmd('.tools','Semua tools web, otomatis terbaru'),
-  cmd('.kamus <kata>','Arti kata · contoh: `.kamus rindu`'),
-  cmd('.idiom <ungkapan>','Makna idiom · contoh: `.idiom besar kepala`'),
-  cmd('.istilah <kata>','Istilah khusus'),
-  cmd('.kolokasi <kata>','Pasangan kata alami'),
-  cmd('.aksara <kata>','Aksara daerah'),
-  cmd('.daerah <kata>','Bahasa daerah'),
-  cmd('.ipa <kata>','Pelafalan fonetik'),
-  cmd('.konjugasi <kata>','Bentuk kata kerja'),
-  cmd('.hitung <teks>','Kata, karakter & kata berulang'),
-  section('✍️','Analisis AI'),
-  cmd('.analisis <teks>','Analisis bab, skor 5 aspek'),
-  cmd('.dialog <teks>','Analisis dialog'),
-  cmd('.narasi <teks>','Analisis narasi'),
-  '   _Atau reply teksnya, lalu ketik command._',
-  section('👥','Grup'),
-  cmd('.infogrup · .listadmin · .totalchat'),
-  cmd('.tagall · .hidetag · .tagadmin · .polling'),
-  cmd('.welcome · .goodbye · .antilink · .antispam'),
-  cmd('.kick · .add · .promote · .demote'),
-  cmd('.open · .close · .setname · .setdesc · .setpp'),
-  cmd('.linkgrup · .resetlink · .acc · .del'),
-  '   _Pengaturan grup khusus admin._',
-  section('⭐','Premium'),
-  cmd('.premium','Cek status premium'),
-  cmd('.limit','Sisa limit hari ini'),
-  '   Free 20 command/hari · analisis 3/hari',
-  '   Premium tanpa limit · analisis 24.000 karakter',
-  section('👑','Owner'),
-  cmd('.ping · .self · .public · .restart'),
-  cmd('.addprem · .delprem · .listprem'),
-].join('\n'))
+  'Belajar bahasa & kepenulisan dari WhatsApp.',
+  '',
+  `▸ Mode — *${modeLabel(opts.selfMode ?? config.selfMode)}*`,
+  `▸ Status kamu — *${statusLabel(opts)}*`,
+  '',
+  'Menu lengkapnya di pesan berikutnya 👇',
+].join('\n')
 
-let handler = async (m, { command }) => {
+let handler = async (m, { command, state, isOwner }) => {
   if (command === 'info') return m.reply(formatInfo())
-  return m.reply(MENU)
+  const opts = { selfMode: state?.selfMode ?? config.selfMode,
+    isOwner: !!isOwner, premium: isPremium(m.sender) }
+  // Gambar header dulu bila handler mendukung; gagal kirim gambar
+  // (jaringan/URL) tidak boleh menggagalkan menu teksnya.
+  if (typeof m.replyImage === 'function') {
+    try { await m.replyImage(MENU_IMAGE, menuCaption(opts)) } catch { /* menu teks tetap jalan */ }
+  }
+  return m.reply(buildMenu(opts))
 }
 handler.help = ['menu', 'akspen', 'info']
 handler.tags = ['akspen']

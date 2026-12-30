@@ -1,6 +1,6 @@
 import { analyze, KINDS, MIN_CHARS, MAX_CHARS } from '../../lib/analisis.js'
 import { isPremium } from '../../lib/premium.js'
-import { card, err, usage, head, footer } from '../../lib/ui.js'
+import { err, usage, head, footer, loading } from '../../lib/ui.js'
 
 export const PREMIUM_MAX_CHARS = 24000
 
@@ -22,7 +22,7 @@ let handler = async (m, { command, text }) => {
   if (Date.now() - (lastAt.get(who) || 0) < cooldown) return m.reply(err(label,`Jeda dulu ${cooldown/1000} detik antar analisis ya.`))
   busy.add(who); lastAt.set(who, Date.now())
   try {
-    await m.reply(card(label,'⏳ Lagi dianalisis, tunggu sebentar...'))
+    await m.reply(loading(label, '⏳ Lagi dianalisis AI AKSPEN, tunggu sebentar...'))
     const out = await analyze(kind, t)
     return m.reply(`${head('✍️',label+' AKSPEN','Rubrik 5 aspek · bukti kutipan · saran revisi')}\n\n${out}${footer('Analisis AI, bukan penilaian admin AKSPEN')}`)
   } catch (e) {

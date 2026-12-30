@@ -110,7 +110,15 @@ export async function handleMessage(conn, raw) {
     raw, chat, sender, isGroup, text,
     mentionedJid: raw.message?.extendedTextMessage?.contextInfo?.mentionedJid || [],
     quoted: null,
-    reply: (t) => conn.sendMessage(chat, { text: t, linkPreview: null }, { quoted: raw }),
+    // reply teks biasa; reply({image, caption}) / replyImage(url,
+    // caption) kirim gambar header + caption (menu premium).
+    // Caption WA maks ~1024 karakter: menu kirim gambar+caption
+    // ringkas dulu, isi menu menyusul sebagai teks.
+    reply: (t) => (t && typeof t === 'object' && t.image)
+      ? conn.sendMessage(chat, { image: { url: t.image }, caption: t.caption || '' }, { quoted: raw })
+      : conn.sendMessage(chat, { text: t, linkPreview: null }, { quoted: raw }),
+    replyImage: (url, caption = '') =>
+      conn.sendMessage(chat, { image: { url }, caption }, { quoted: raw }),
   }
   const quotedCtx = raw.message?.extendedTextMessage?.contextInfo
   if (quotedCtx?.quotedMessage) {
@@ -175,7 +183,7 @@ export async function handleMessage(conn, raw) {
   if (plugin.admin && !isAdmin) return m.reply(err('Grup AKSPEN','Khusus admin grup ya.'))
 
   // Limit harian: free terbatas, premium/owner tanpa limit.
-  const quota = consume(sender, parsed.command)
+  const quota = consume(sender, parsed.command, undefined, undefined, parsed.text)
   if (!quota.ok) return m.reply(limitMessage(quota))
 
   try {
