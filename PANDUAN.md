@@ -48,3 +48,11 @@ Jangan isi `global.apikey` / `global.capikey` panel Pterodactyl kecuali memang m
 Command: `.akspen` menu, `.kamus/.idiom/.istilah/.kolokasi/.aksara/.daerah/.ipa/.konjugasi <kata>`, `.hitung <teks>`.
 Default lewat endpoint publik https://akspenrusa.my.id, tanpa token.
 Opsional env di panel: `AKSPEN_API_URL`, atau langsung panel dataset `AKSPEN_PANEL_URL` + `AKSPEN_PANEL_TOKEN` (jangan hardcode/commit token).
+
+## Analisis AKSPEN via WA
+Command: `.analisis <teks>` (bab), `.dialog <teks>`, `.narasi <teks>` — bisa juga reply teks lalu ketik command-nya. Teks 50–12.000 karakter, jeda 10 detik, satu analisis per orang dalam satu waktu. Mode `--self` tetap admin-only.
+Provider AI OpenAI-compatible, isi env di panel hosting bot lalu restart (jangan hardcode/commit key):
+- `AKSPEN_AI_BASE_URL` — muse2api `https://api.dunianaskah.my.id/v1`, Groq `https://api.groq.com/openai/v1`, Gemini `https://generativelanguage.googleapis.com/v1beta/openai`
+- `AKSPEN_AI_MODEL` — mis. `muse-chat`, `openai/gpt-oss-20b`, `gemini-2.5-flash`
+- `AKSPEN_AI_API_KEY` — key provider
+Rubrik sama persis web AKSPEN (Skor/Ringkas/Kekuatan/Masalah/Saran). Hasilnya analisis AI, bukan penilaian admin.

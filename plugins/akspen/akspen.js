@@ -12,9 +12,12 @@ Web belajar: ${AKSPEN_WEB}/tools
 *.ipa <kata>* — fonetik IPA
 *.konjugasi <kata>* — konjugasi kata kerja
 *.hitung <teks>* — hitung kata & karakter
+*.analisis <teks>* — analisis bab (AI)
+*.dialog <teks>* — analisis dialog (AI)
+*.narasi <teks>* — analisis narasi (AI)
 *.akspen* — menu ini
 
-Tools lain (cek ejaan, analisis bab, tesaurus, dll) ada di web: ${AKSPEN_WEB}/tools`
+Tools lain (cek ejaan, tesaurus, dll) ada di web: ${AKSPEN_WEB}/tools`
 
 let handler = async (m, { command, text }) => {
   const cmd = command.toLowerCase()
@@ -35,7 +38,7 @@ let handler = async (m, { command, text }) => {
   const results = await searchEntries(type, q)
   return m.reply(formatEntries(cmd[0].toUpperCase() + cmd.slice(1), q, results))
 }
-handler.help = ['akspen', 'kamus <kata>', 'idiom <ungkapan>', 'istilah <kata>', 'kolokasi <kata>', 'aksara <kata>', 'daerah <kata>', 'ipa <kata>', 'konjugasi <kata>', 'hitung <teks>']
+handler.help = ['akspen', 'kamus <kata>', 'idiom <ungkapan>', 'istilah <kata>', 'kolokasi <kata>', 'aksara <kata>', 'daerah <kata>', 'ipa <kata>', 'konjugasi <kata>', 'hitung <teks>', 'analisis <teks>', 'dialog <teks>', 'narasi <teks>']
 handler.tags = ['akspen']
 handler.command = /^(akspen|toolsakspen|kamus|kosakata|idiom|peribahasa|istilah|kolokasi|aksara|daerah|ipa|fonetik|konjugasi|hitung)$/i
 export default handler
