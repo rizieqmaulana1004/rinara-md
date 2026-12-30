@@ -8,7 +8,7 @@ bot, **jangan nomor utama**. Mode awal admin-only (self).
 ## PC (Windows)
 1. Install Node.js 20+ dari nodejs.org.
 2. Extract zip, buka PowerShell di folder bot.
-3. `npm install` — tunggu selesai.
+3. `npm install  # termasuk sharp + ffmpeg-static buat sticker` — tunggu selesai.
 4. Edit `config.js`: `pairingNumber` = nomor bot, `owners` = nomor admin
    (format 62, tanpa +). Atau set env `BOT_NUMBER` + `OWNER_NUMBERS`.
 5. Analisis memakai AI web AKSPEN: set env `AKSPEN_BOT_TOKEN`

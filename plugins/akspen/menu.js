@@ -26,20 +26,20 @@ export function buildMenu({ selfMode = config.selfMode, isOwner = false, premium
     ]),
     panel('👤', 'Akun', [
       cmd('.daftar', 'Bikin akun AKSPEN, sama kayak web'),
-      cmd('.tautkan email | password', 'Hubungkan nomor WA ke akun web (chat pribadi)'),
+      cmd('.tautkan', 'Hubungkan nomor WA ke akun web'),
       cmd('.akunku', 'Akun yang tertaut ke nomor ini'),
       cmd('.putuskan', 'Putuskan tautan akun'),
       cmd('.info', 'Info komunitas & tautan resmi'),
     ]),
     panel('📚', 'Belajar', [
-      cmd('.materi dialog', 'Daftar materi bernomor, saring pakai kata'),
-      cmd('.baca 1', 'Baca isi materi per bagian · .lanjut berikutnya'),
-      cmd('.tes 1', 'Tes Pemahaman, jawab A/B/C/D atau 1-4'),
+      cmd('.materi', 'Daftar materi · contoh: .materi dialog'),
+      cmd('.baca 1', 'Baca materi · .lanjut bagian berikutnya'),
+      cmd('.tes 1', 'Tes Pemahaman materi nomor 1'),
       cmd('.progres', 'Progres belajar & badge kamu'),
-      cmd('.novel anthophila', 'Novel member, cari judul/penulis'),
+      cmd('.novel', 'Novel member · contoh: .novel anthophila'),
     ]),
     panel('🔤', 'Tools Bahasa & Kepenulisan', [
-      cmd('.tools', '48 tools web jalan di WA + contoh inputnya'),
+      cmd('.tools', 'Semua 48 tools web, jalan di WA'),
       cmd('.eja <teks>', '⚡ Cek ejaan PUEBI/EYD lokal'),
       cmd('.ai <pertanyaan>', '🤖 Tanya AI AKSPEN'),
       cmd('.cefr mulai', '📝 Tes level bahasa Inggris A1–C1'),
@@ -88,7 +88,7 @@ export function buildMenu({ selfMode = config.selfMode, isOwner = false, premium
     ]),
     panel('🧰', 'Konverter Lokal', [
       cmd('.konverter', 'Semua konverter tanpa API luar'),
-      cmd('.sticker · .toimg · .qr <teks>'),
+      cmd('.sticker', 'Gambar/video jadi sticker · .toimg sebaliknya'),
       cmd('.kalkulator · .suhu · .satuan · .terbilang'),
       cmd('.base64 · .binary · .morse · .hash'),
       cmd('.password · .uuid · .sertifikat'),
@@ -99,10 +99,10 @@ export function buildMenu({ selfMode = config.selfMode, isOwner = false, premium
       '│    Free 20 command/hari · analisis/AI 3/hari',
       '│    Premium tanpa limit · analisis 24.000 karakter',
     ]),
-    panel('👑', 'Owner', [
+    ...(isOwner ? [panel('👑', 'Owner', [
       cmd('.ping · .self · .public · .restart'),
       cmd('.addprem · .delprem · .listprem'),
-    ]),
+    ])] : []),
   ].join('\n\n')
 }
 export const MENU = buildMenu()

@@ -2,8 +2,9 @@
 // PREM18, ditulis ulang). Semua lokal Node bawaan — tanpa API
 // luar, tanpa dependency baru, tanpa eval. QR teks memakai
 // qrcode-terminal yang SUDAH ada di package.json (buat pairing),
-// bukan API. Sticker/toimg hanya meneruskan WebP apa adanya:
-// tanpa ffmpeg/sharp, JPG/PNG tidak bisa diubah jadi sticker.
+// bukan API. Sticker: JPG/PNG/WebP via sharp, video/GIF via
+// ffmpeg-static, semua lokal. Bisa reply media atau caption
+// .sticker langsung di gambar/video yang dikirim.
 import {
   base64Encode, base64Decode, binaryEncode, binaryDecode, hexEncode,
   hexDecode, morseEncode, morseDecode, rot13, urlEncode, urlDecode,
@@ -13,9 +14,10 @@ import {
   hashText, certificateText, quoteText, quotedMediaInfo, isWebp,
   mediaMagic,
 } from '../../lib/konverter.js'
+import { mediaToSticker, stickerToImage } from '../../lib/sticker.js'
 import { card, panel, cmdLine, usage, row, bullet, head, footer, err } from '../../lib/ui.js'
 
-const MAX_STICKER = 2 * 1024 * 1024
+const MAX_MEDIA = 10 * 1024 * 1024
 
 // Hasil transformasi: header box + isi polos mono biar gampang
 // disalin; dipotong aman kalau kepanjangan buat satu pesan WA.
@@ -61,7 +63,7 @@ export function menuKonverter() {
       cmdLine('.qr <teks>', 'QR teks lokal'),
     ]),
     panel('🖼️', 'Sticker', [
-      cmdLine('.sticker', 'reply gambar WebP/sticker'),
+      cmdLine('.sticker', 'reply/caption gambar atau video'),
       cmdLine('.toimg', 'reply sticker jadi gambar'),
     ]),
   ].join('\n\n')
@@ -117,37 +119,40 @@ async function unduhQuoted(m, conn) {
 
 async function sticker(m, conn, keGambar) {
   const judul = keGambar ? 'Sticker ke Gambar' : 'Buat Sticker'
-  if (!m.quoted?.raw)
+  // Media bisa di-reply, atau dikirim langsung dengan caption .sticker
+  const sumber = m.quoted?.raw
+    ? { raw: m.quoted.raw, key: m.quoted.key }
+    : { raw: m.raw?.message, key: m.raw?.key }
+  const info = quotedMediaInfo(sumber.raw)
+  if (!info.kind || !['image', 'sticker', 'video'].includes(info.kind))
     return m.reply(usage(judul, keGambar ? '.toimg' : '.sticker',
       keGambar ? 'Reply sticker-nya, lalu ketik `.toimg`.'
-        : 'Reply gambar WebP / sticker, lalu ketik `.sticker`.'))
-  const info = quotedMediaInfo(m.quoted.raw)
-  if (!info.kind)
-    return m.reply(err(judul, 'Yang di-reply bukan media. Reply gambar WebP atau sticker ya.'))
-  if (keGambar && info.kind !== 'sticker' && info.mimetype !== 'image/webp')
+        : 'Kirim gambar/video dengan caption `.sticker`, atau reply media lalu ketik `.sticker`.'))
+  if (keGambar && info.kind !== 'sticker')
     return m.reply(err(judul, 'Reply sticker-nya ya, bukan gambar biasa.'))
-  if (!keGambar && info.kind !== 'sticker' && info.mimetype !== 'image/webp')
-    return m.reply(err(judul, [
-      `Format ${info.mimetype || info.kind} belum bisa diubah jadi sticker di sini.`,
-      '',
-      'Bot ini tidak pakai ffmpeg/sharp, jadi hanya WebP (format asli sticker WA) yang bisa diteruskan apa adanya.',
-      'Kirim gambarnya sebagai sticker/WebP dulu, lalu reply dengan `.sticker`.',
-    ].join('\n')))
   let buf
-  try { buf = await unduhQuoted(m, conn) }
-  catch { return m.reply(err(judul, 'Medianya gagal diunduh, coba kirim ulang lalu reply lagi ya.')) }
+  try {
+    buf = typeof conn?.downloadMediaMessage === 'function'
+      ? await conn.downloadMediaMessage({ key: sumber.key, message: sumber.raw }, 'buffer', {})
+      : await unduhQuoted({ quoted: { key: sumber.key, raw: sumber.raw } }, conn)
+  } catch { return m.reply(err(judul, 'Medianya gagal diunduh, coba kirim ulang ya.')) }
   if (!Buffer.isBuffer(buf) || !buf.length)
     return m.reply(err(judul, 'Medianya kosong/gagal diunduh.'))
-  if (buf.length > MAX_STICKER)
-    return m.reply(err(judul, 'Medianya kegedean buat sticker (maks 2 MB).'))
-  if (!isWebp(buf))
-    return m.reply(err(judul,
-      `Isi medianya ternyata ${mediaMagic(buf) || 'bukan WebP'}, bukan WebP. Tanpa ffmpeg/sharp bot tidak bisa mengonversinya.`))
-  if (keGambar)
-    return conn.sendMessage(m.chat,
-      { image: buf, caption: '🖼️ Sticker jadi gambar (format asli WebP, tanpa konversi).' },
-      { quoted: m.raw })
-  return conn.sendMessage(m.chat, { sticker: buf }, { quoted: m.raw })
+  if (buf.length > MAX_MEDIA)
+    return m.reply(err(judul, 'Medianya kegedean (maks 10 MB).'))
+  try {
+    if (keGambar) {
+      const png = await stickerToImage(buf)
+      return conn.sendMessage(m.chat, { image: png, caption: '🖼️ Sticker jadi gambar.' }, { quoted: m.raw })
+    }
+    const webp = info.kind === 'sticker' && isWebp(buf)
+      ? buf : await mediaToSticker(buf, info.kind, info.mimetype)
+    if (!isWebp(webp)) throw new Error('hasil bukan WebP')
+    return conn.sendMessage(m.chat, { sticker: webp }, { quoted: m.raw })
+  } catch (e) {
+    console.error('[sticker]', e.message)
+    return m.reply(err(judul, 'Gagal mengubah media jadi sticker. Coba gambar/video lain yang lebih pendek/kecil ya.'))
+  }
 }
 
 let handler = async (m, { conn, command, text }) => {
@@ -292,7 +297,7 @@ handler.help = ['konverter', 'base64 <teks>', 'debase64 <base64>', 'binary <teks
   'panjang 1 km m', 'berat 1 kg lb', 'data 1 gb mb', 'romawi 2026',
   'terbilang 1500000', 'password [panjang]', 'uuid [jumlah]', 'hash sha256 <teks>',
   'sertifikat <nama> | <judul>', 'quote <teks> | <penulis>', 'qr <teks>',
-  'sticker (reply WebP)', 'toimg (reply sticker)']
+  'sticker (reply/caption gambar/video)', 'toimg (reply sticker)']
 handler.tags = ['tools-lokal']
 handler.command = /^(konverter|converter|convert|tools-lokal|tool-lokal|base64|b64|debase64|unb64|binary|biner|unbinary|unbiner|hex|unhex|morse|unmorse|rot13|urlencode|urldecode|jsonformat|jsonminify|reverse|upper|uppercase|lower|lowercase|title|titlecase|slug|count|hitungteks|kalkulator|kalk|calc|suhu|panjang|berat|data|satuan|romawi|roman|terbilang|password|passgen|genpass|uuid|hash|sha256|sha512|sha1|md5|sertifikat|certificate|quotemaker|qmaker|qr|qrcode|sticker|stiker|s|toimg|toimage)$/i
 export default handler

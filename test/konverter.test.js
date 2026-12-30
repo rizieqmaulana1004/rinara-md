@@ -165,48 +165,47 @@ test('plugin: menu, transformasi, kalkulator, satuan, error ramah', async () => 
   assert.match(sent.at(-1).text, /QR Teks/)
 })
 
-test('plugin: sticker WebP diteruskan, JPG dijelaskan batasnya, toimg', async () => {
-  const calls = []
-  const conn = {
-    downloadMediaMessage: async (msg, type) => {
-      calls.push(['download', msg.message, type]); return webpBuf()
-    },
-    sendMessage: async (chat, msg, opt) => calls.push(['send', chat, msg, opt]),
+test('plugin: sticker JPG/PNG/video/caption + toimg', async () => {
+  const sharp = (await import('sharp')).default
+  const jpeg = await sharp({ create: { width: 80, height: 60, channels: 3, background: '#123456' } }).jpeg().toBuffer()
+  const png = await sharp({ create: { width: 60, height: 60, channels: 4, background: '#654321' } }).png().toBuffer()
+  const mk = (buf) => {
+    const calls = []
+    return { calls, conn: {
+      downloadMediaMessage: async () => buf,
+      sendMessage: async (chat, msg, opt) => calls.push(['send', chat, msg, opt]),
+    } }
   }
-  const quotedWebp = { text: '', key: { id: 'q1' },
-    raw: { imageMessage: { mimetype: 'image/webp' } } }
-  const a = mockM({ quoted: quotedWebp })
+  // JPG di-reply
+  let { calls, conn } = mk(jpeg)
+  let a = mockM({ quoted: { text: '', key: {}, raw: { imageMessage: { mimetype: 'image/jpeg' } } } })
   await handler(a.m, { conn, command: 'sticker', text: '' })
-  const kirim = calls.find(c => c[0] === 'send')
-  assert.ok(Buffer.isBuffer(kirim[2].sticker) && isWebp(kirim[2].sticker))
-  assert.equal(calls.find(c => c[0] === 'download')[2], 'buffer')
-
-  // JPG: tidak diunduh, dijelaskan tanpa ffmpeg/sharp
-  calls.length = 0
-  const b = mockM({ quoted: { text: '', key: {},
-    raw: { imageMessage: { mimetype: 'image/jpeg' } } } })
-  await handler(b.m, { conn, command: 'sticker', text: '' })
-  assert.equal(calls.length, 0)
-  assert.match(b.sent.at(-1).text, /ffmpeg\/sharp/)
-
-  // tanpa quote: cara pakai
-  const c = mockM()
-  await handler(c.m, { conn, command: 'sticker', text: '' })
+  assert.ok(isWebp(calls.find(c => c[0] === 'send')[2].sticker))
+  // PNG caption langsung (tanpa quote)
+  ;({ calls, conn } = mk(png))
+  a = mockM(); a.m.raw = { key: {}, message: { imageMessage: { mimetype: 'image/png', caption: '.sticker' } } }
+  await handler(a.m, { conn, command: 'sticker', text: '' })
+  assert.ok(isWebp(calls.find(c => c[0] === 'send')[2].sticker))
+  // video pendek -> sticker animasi WebP
+  const { execFile } = await import('child_process')
+  const { promisify } = await import('util')
+  const ffmpeg = (await import('ffmpeg-static')).default
+  const fs = await import('fs/promises'); const os = await import('os'); const path = await import('path')
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'rinara-test-'))
+  const vid = path.join(dir, 'v.mp4')
+  await promisify(execFile)(ffmpeg, ['-y','-f','lavfi','-i','color=c=red:s=64x64:d=1:r=10','-c:v','libx264','-pix_fmt','yuv420p',vid])
+  const vidBuf = await fs.readFile(vid); await fs.rm(dir, { recursive: true, force: true })
+  ;({ calls, conn } = mk(vidBuf))
+  a = mockM({ quoted: { text: '', key: {}, raw: { videoMessage: { mimetype: 'video/mp4' } } } })
+  await handler(a.m, { conn, command: 'sticker', text: '' })
+  assert.ok(isWebp(calls.find(c => c[0] === 'send')[2].sticker))
+  // toimg dari sticker -> PNG
+  ;({ calls, conn } = mk(await sharp({ create: { width: 32, height: 32, channels: 4, background: '#111111' } }).webp().toBuffer()))
+  a = mockM({ quoted: { text: '', key: {}, raw: { stickerMessage: { mimetype: 'image/webp' } } } })
+  await handler(a.m, { conn, command: 'toimg', text: '' })
+  const img = calls.find(c => c[0] === 'send')[2].image
+  assert.ok(img[0] === 0x89 && img[1] === 0x50)
+  // tanpa media: cara pakai
+  const c = mockM(); await handler(c.m, { conn, command: 'sticker', text: '' })
   assert.match(c.sent.at(-1).text, /Cara pakai/)
-
-  // toimg dari sticker
-  calls.length = 0
-  const d = mockM({ quoted: { text: '', key: { id: 'q2' },
-    raw: { stickerMessage: { mimetype: 'image/webp' } } } })
-  await handler(d.m, { conn, command: 'toimg', text: '' })
-  const img = calls.find(x => x[0] === 'send')
-  assert.ok(Buffer.isBuffer(img[2].image))
-  assert.match(img[2].caption, /WebP/)
-
-  // isi ternyata bukan WebP walau mimetype mengaku webp
-  const connJpeg = { ...conn,
-    downloadMediaMessage: async () => Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2]) }
-  const e = mockM({ quoted: quotedWebp })
-  await handler(e.m, { conn: connJpeg, command: 'sticker', text: '' })
-  assert.match(e.sent.at(-1).text, /bukan WebP/)
 })

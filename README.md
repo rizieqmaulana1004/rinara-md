@@ -79,7 +79,7 @@ Sengaja tidak ada exec/getsession/saveplugin: permukaan bahaya dibuang.
 Syarat: Node.js ≥ 20. Panel: egg Node 20/22, startup `index.js`, RAM ≥ 512 MB.
 
 ```bash
-npm install
+npm install  # termasuk sharp + ffmpeg-static buat sticker
 # edit config.js: pairingNumber (nomor bot) + owners (nomor admin)
 # atau env: BOT_NUMBER, OWNER_NUMBERS, AKSPEN_BOT_TOKEN
 npm start
@@ -103,7 +103,7 @@ Mode awal **self/admin-only**. Owner bisa `.public` kalau mau dibuka member.
 `.fun` game/cek persen/suit/ttt/tebak/werewolf · `.rpg` profil RPG,
 daily/kerja/berburu/mancing/nambang/quest/toko/transfer koin game ·
 `.menfess` anonim aman · `.store` katalog komunitas · `.islami`
-asmaul husna/doa/dzikir/hijriah/kiblat · `.konverter` sticker WebP,
+asmaul husna/doa/dzikir/hijriah/kiblat · `.konverter` sticker gambar/video,
 QR teks, kalkulator, satuan, encoding, hash, password, sertifikat teks.
 Semua ditulis ulang lokal; fitur API luar mati, NSFW, stalk, spam,
 bug/crash, exec/getsession tidak dipasang.
