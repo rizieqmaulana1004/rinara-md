@@ -1,5 +1,7 @@
 # Panduan Rinara-MD (Remake AKSPEN)
 
+Rinara-MD adalah web AKSPEN versi chat WhatsApp: semua fitur lewat API/AI web AKSPEN yang sama.
+
 Bot WhatsApp unofficial (Baileys), khusus AKSPEN RUSA. Pakai nomor khusus
 bot, **jangan nomor utama**. Mode awal admin-only (self).
 
@@ -9,8 +11,8 @@ bot, **jangan nomor utama**. Mode awal admin-only (self).
 3. `npm install` — tunggu selesai.
 4. Edit `config.js`: `pairingNumber` = nomor bot, `owners` = nomor admin
    (format 62, tanpa +). Atau set env `BOT_NUMBER` + `OWNER_NUMBERS`.
-5. Analisis AI (opsional): set env `AKSPEN_AI_BASE_URL`, `AKSPEN_AI_MODEL`,
-   `AKSPEN_AI_API_KEY`.
+5. Analisis memakai AI web AKSPEN: set env `AKSPEN_BOT_TOKEN`
+   (token yang sama dengan env server AKSPEN).
 6. `npm start` → console menampilkan pairing code.
 7. HP nomor bot: WhatsApp → Perangkat tertaut → Tautkan perangkat →
    Tautkan dengan nomor telepon → masukkan kode.

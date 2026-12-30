@@ -1,11 +1,10 @@
 # 🌙 Rinara-MD
 
-**Bot WhatsApp admin AKSPEN RUSA** — Komunitas Aksara Pena Seluruh Indonesia.
+**Web AKSPEN RUSA versi chat WhatsApp** — Komunitas Aksara Pena Seluruh Indonesia.
 
 Remake bersih khusus AKSPEN: tanpa plugin generik warisan, tanpa API pihak
-ketiga yang mati/tidak terverifikasi. Satu-satunya API luar adalah web AKSPEN
-sendiri ([akspenrusa.my.id](https://akspenrusa.my.id)) dan provider AI yang
-diisi lewat env.
+ketiga yang mati/tidak terverifikasi. Semua fitur lewat API/AI web AKSPEN yang sama
+([akspenrusa.my.id](https://akspenrusa.my.id)), bukan provider/config terpisah.
 
 ## Fitur
 
@@ -24,8 +23,8 @@ bikin akun AKSPEN yang sama kayak web, verifikasi email dikirim server.
 
 ### ✍️ Analisis AI
 `.analisis` (bab) · `.dialog` · `.narasi` — skor total + 5 aspek, kekuatan,
-masalah prioritas dengan bukti kutipan, saran revisi konkret. Provider AI
-OpenAI-compatible dari env (muse2api/Groq/Gemini), key tidak pernah di repo.
+masalah prioritas dengan bukti kutipan, saran revisi konkret. Memakai AI web AKSPEN yang sama
+(provider panel admin di server), bot cukup token bersama `AKSPEN_BOT_TOKEN`.
 
 ### ⭐ Premium & limit free
 Member free: **20 command/hari, analisis 3/hari** (reset tengah malam WIB,
@@ -58,7 +57,7 @@ Syarat: Node.js ≥ 20. Panel: egg Node 20/22, startup `index.js`, RAM ≥ 512 M
 ```bash
 npm install
 # edit config.js: pairingNumber (nomor bot) + owners (nomor admin)
-# atau env: BOT_NUMBER, OWNER_NUMBERS, AKSPEN_AI_BASE_URL/MODEL/API_KEY
+# atau env: BOT_NUMBER, OWNER_NUMBERS, AKSPEN_BOT_TOKEN
 npm start
 ```
 

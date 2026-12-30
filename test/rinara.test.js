@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { parseCommand, extractText, resolveSenderJid, normalizeNumber, handleMessage, loadPlugins, state } from '../handler.js'
 import { formatMaterials, formatNovels, formatEntries, searchEntries } from '../lib/akspen.js'
-import { analyze, textStats, aiConfig } from '../lib/analisis.js'
+import { analyze, botConfig } from '../lib/analisis.js'
 import { isPremium, addPremium, delPremium, listPremium } from '../lib/premium.js'
 
 test('parseCommand prefix', () => {
@@ -33,23 +33,17 @@ test('searchEntries pakai API AKSPEN publik', async () => {
   assert.match(seen, /akspenrusa\.my\.id\/api\/v1\/tools\/entries/)
 })
 
-test('analisis: statistik lokal + mock AI + tanpa key', async () => {
-  const s = textStats('Satu kalimat. Dua kalimat!\n\nParagraf baru "dialog" di sini.')
-  assert.equal(s.paragraf, 2); assert.ok(s.kata > 5)
-  assert.deepEqual(aiConfig({}), { baseUrl: '', model: '', apiKey: '' })
+test('analisis: endpoint bot AKSPEN + tanpa token', async () => {
+  assert.deepEqual(botConfig({}), { web: 'https://akspenrusa.my.id', token: '' })
   await assert.rejects(() => analyze('analisis', 'x'.repeat(60), { env: {} }), /ai_not_configured/)
   const fetchFn = async (url, opt) => {
-    assert.match(url, /\/chat\/completions$/)
+    assert.match(url, /akspenrusa\.my\.id\/api\/v1\/bot\/analyze$/)
+    assert.equal(opt.headers['X-Bot-Token'], 'token-bot')
     const body = JSON.parse(opt.body)
-    assert.equal(body.model, 'muse-chat'); assert.equal(body.max_tokens, 1800)
-    assert.match(body.messages[0].content, /Skor per Aspek/)
-    assert.match(body.messages[1].content, /STATISTIK SISTEM/)
-    return { ok: true, json: async () => ({ choices: [{ message: { content: '*Skor Total: 80/100*' } }] }) }
+    assert.equal(body.kind, 'dialog'); assert.ok(body.text.length > 50)
+    return { ok: true, json: async () => ({ reply: '*Skor Total: 80/100*' }) }
   }
-  const out = await analyze('dialog', 'x '.repeat(40), {
-    env: { AKSPEN_AI_BASE_URL: 'https://example.test/v1', AKSPEN_AI_MODEL: 'muse-chat', AKSPEN_AI_API_KEY: 'test' },
-    fetchFn,
-  })
+  const out = await analyze('dialog', 'x '.repeat(40), { env: { AKSPEN_BOT_TOKEN: 'token-bot' }, fetchFn })
   assert.match(out, /Skor Total/)
 })
 
