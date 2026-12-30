@@ -673,3 +673,35 @@ test('grup baru: alias ringkas + bebas limit + menu', () => {
   assert.match(MENU, /\.antitoxic/)
   assert.match(grupPlugin.command.source, /antilinktg/)
 })
+
+import { sendMedia, mediaPayload } from '../plugins/scrape/scrape.js'
+test('downloader: media langsung, tanpa URL raksasa', async () => {
+  const giant = 'https://cdn.example.com/video.mp4?token=' + 'x'.repeat(500)
+  const sent = [], replies = []
+  const conn = { sendMessage: async (chat, payload) => sent.push(payload) }
+  const m = { chat: '1@s.whatsapp.net', raw: {}, reply: async t => replies.push(t) }
+  await sendMedia(m, conn, { title: 'Video Lucu', author: 'Rina', medias: [
+    { type: 'video', url: giant, quality: 'HD' },
+    { type: 'video', url: giant + '2', quality: 'SD' },
+    { type: 'audio', url: giant + '3', quality: 'MP3' },
+  ] }, 'https://vt.tiktok.com/abc/')
+  assert.equal(sent.length, 1)
+  assert.equal(sent[0].video.url, giant)
+  assert.doesNotMatch(replies[0], /cdn\.example\.com|token=/)
+  assert.match(replies[0], /Media terkirim/)
+  // slideshow foto: semua dikirim, caption cuma pertama
+  sent.length = 0; replies.length = 0
+  await sendMedia(m, conn, { title: 'Foto', medias: [1,2,3].map(i =>
+    ({ type: 'image', url: `https://cdn.example.com/${i}.jpg?sig=${'y'.repeat(200)}`, quality: `Foto ${i}` })) })
+  assert.equal(sent.length, 3)
+  assert.ok(sent[0].caption); assert.equal(sent[1].caption, undefined)
+  assert.doesNotMatch(replies[0], /cdn\.example\.com/)
+  // file jadi dokumen langsung; gagal kirim -> link sumber pendek saja
+  assert.equal(mediaPayload({ type: 'file', url: 'https://x.id/a/b.pdf?sig=1' }, 'Materi').fileName, 'Materi.pdf')
+  replies.length = 0
+  const gagal = { sendMessage: async () => { throw new Error('too big') } }
+  await sendMedia(m, gagal, { title: 'Besar', medias: [{ type: 'video', url: giant }] },
+    'https://youtu.be/abcdefghijk')
+  assert.doesNotMatch(replies[0], /cdn\.example\.com|token=/)
+  assert.match(replies[0], /youtu\.be/)
+})

@@ -11,24 +11,62 @@ const list = (rows) => rows.map((r, i) => {
   const title = r.title || r.judul || r.name || r.nama || r.quote || r.wilayah || '-'
   const meta = [r.author || r.penulis || r.developer || r.karakter || r.anime || (r.magnitudo && `M${r.magnitudo}`), r.rating && `⭐ ${r.rating}`, r.type || r.tipe, r.status, r.year || r.tahun].filter(Boolean).join(' · ')
   const desc = clip(r.description || r.deskripsi || r.snippet || r.sinopsis || '', 220)
-  const url = r.url || r.link || ''
+  const rawUrl = r.url || r.link || ''
+  // URL raksasa (signed CDN) jangan ditampilkan; link pendek saja.
+  const url = rawUrl.length <= 80 ? rawUrl : ''
   return `❒ *${i + 1}. ${title}*${meta ? `\n_${meta}_` : ''}${desc ? `\n${desc}` : ''}${url ? `\n${url}` : ''}`
 }).join('\n\n')
 
-async function sendMedia(m, conn, result) {
-  const lines = [result.author && `▸ Oleh — *${result.author}*`, result.duration && `▸ Durasi — *${result.duration} detik*`, '', ...result.medias.slice(0, 8).map((x, i) => `❒ *${i + 1}. ${x.type}${x.quality ? ' · ' + x.quality : ''}*\n${x.url}`)].filter(Boolean)
-  // Kirim media pertama langsung bila video/audio/gambar dan conn ada;
-  // link tetap disertakan buat pilihan kualitas lain.
-  const first = result.medias.find(x => ['video', 'image', 'audio'].includes(x.type))
-  if (first && conn?.sendMessage) {
-    try {
-      const payload = first.type === 'video' ? { video: { url: first.url }, caption: clip(result.title, 900) }
-        : first.type === 'image' ? { image: { url: first.url }, caption: clip(result.title, 900) }
-        : { audio: { url: first.url }, mimetype: 'audio/mpeg' }
-      await conn.sendMessage(m.chat, payload, { quoted: m.raw })
-    } catch { /* link di bawah tetap jalan */ }
+const MIME = { pdf:'application/pdf', zip:'application/zip', rar:'application/x-rar-compressed',
+  apk:'application/vnd.android.package-archive', mp3:'audio/mpeg', mp4:'video/mp4',
+  doc:'application/msword', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xls:'application/vnd.ms-excel', xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  ppt:'application/vnd.ms-powerpoint', pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation' }
+export function mediaPayload(media, title, caption = true) {
+  const cap = caption ? clip(title, 900) : undefined
+  if (media.type === 'video') return { video: { url: media.url }, ...(cap ? { caption: cap } : {}) }
+  if (media.type === 'image') return { image: { url: media.url }, ...(cap ? { caption: cap } : {}) }
+  if (media.type === 'audio') return { audio: { url: media.url }, mimetype: 'audio/mpeg' }
+  const name = (String(title || 'file').replace(/[\\/:*?"<>|]/g, '').trim() || 'file').slice(0, 120)
+  const ext = (media.url.split('?')[0].match(/\.([a-z0-9]{2,5})$/i)?.[1] || '').toLowerCase()
+  const fileName = ext && !name.toLowerCase().endsWith('.' + ext) ? `${name}.${ext}` : name
+  return { document: { url: media.url }, mimetype: MIME[ext] || 'application/octet-stream',
+    fileName, ...(cap ? { caption: cap } : {}) }
+}
+
+// Downloader: kirim media langsung, JANGAN tampilkan URL raksasa
+// (signed CDN). Foto slideshow dikirim semua (maks 10), video/audio/
+// file cukup yang terbaik/pertama. Gagal kirim -> link sumber asli
+// user saja (pendek), bukan URL unduhan mentah.
+export async function sendMedia(m, conn, result, sourceUrl = '', preferAudio = false) {
+  const medias = result.medias || []
+  const images = medias.filter(x => x.type === 'image')
+  const pick = preferAudio
+    ? medias.find(x => x.type === 'audio') || medias[0]
+    : medias.find(x => x.type === 'video') || medias.find(x => x.type === 'audio') ||
+      medias.find(x => x.type === 'file') || medias[0]
+  const toSend = (!preferAudio && images.length > 1 && !medias.some(x => x.type === 'video'))
+    ? images.slice(0, 10) : [pick].filter(Boolean)
+  let sent = 0
+  if (conn?.sendMessage) {
+    for (const [i, media] of toSend.entries()) {
+      try {
+        await conn.sendMessage(m.chat, mediaPayload(media, result.title, i === 0), { quoted: m.raw })
+        sent++
+      } catch { /* lanjut media berikutnya / fallback di bawah */ }
+    }
   }
-  return m.reply(card(`⬇️ ${clip(result.title || 'Hasil download', 120)}`, lines.join('\n'), '⬇️'))
+  const meta = [result.author && `Oleh — *${result.author}*`,
+    result.duration && `Durasi — *${result.duration} detik*`,
+    pick?.quality && `Kualitas — *${pick.quality}*`].filter(Boolean)
+  if (sent) {
+    return m.reply(card(`⬇️ ${clip(result.title || 'Hasil download', 120)}`,
+      [...meta, '', sent > 1 ? `✅ ${sent} media terkirim di atas.` : '✅ Media terkirim di atas.'].join('\n'), '⬇️'))
+  }
+  const short = sourceUrl && sourceUrl.length <= 120 ? sourceUrl : ''
+  return m.reply(card(`⬇️ ${clip(result.title || 'Hasil download', 120)}`,
+    [...meta, '', '⚠️ Media gagal dikirim langsung (mungkin terlalu besar).',
+      ...(short ? ['', `Buka sumbernya: ${short}`] : [])].join('\n'), '⬇️'))
 }
 
 const DL = { tt:'tiktok', tiktok:'tiktok', yt:'youtube', ytmp3:'youtube', ytmp4:'youtube', ig:'instagram', igdl:'instagram', fb:'facebook', fbdl:'facebook', mf:'mediafire', mediafire:'mediafire', drive:'gdrive', gdrive:'gdrive', sc:'soundcloud', soundcloud:'soundcloud', pin:'pinterest', pindl:'pinterest', dl:'download', download:'download' }
@@ -47,7 +85,7 @@ let handler = async (m, { conn, command, text = '' }) => {
         const rows = await soundcloudSearch(arg, 5)
         return m.reply(card('🎵 SoundCloud', list(rows), '🎵'))
       }
-      return sendMedia(m, conn, await downloadFromUrl(arg))
+      return sendMedia(m, conn, await downloadFromUrl(arg), arg, cmd === 'ytmp3')
     }
     if (cmd === 'gempa') {
       const g = await gempaTerbaru()
