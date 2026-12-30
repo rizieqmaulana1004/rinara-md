@@ -16,20 +16,77 @@ export const statusLabel = ({ isOwner = false, premium = false } = {}) =>
 
 export function buildMenu({ selfMode = config.selfMode, isOwner = false, premium = false } = {}) {
   return [
-    hero('Rinara-MD', [`${modeLabel(selfMode)} · ${statusLabel({ isOwner, premium })}`]),
-    panel('👤','Akun',[cmd('.daftar'),cmd('.tautkan email | password'),cmd('.akunku'),cmd('.info')]),
-    panel('📚','Belajar',[cmd('.materi'),cmd('.baca 1'),cmd('.lanjut'),cmd('.tes 1'),cmd('.progres'),cmd('.novel kata')]),
-    panel('🔤','Tools',[cmd('.tools'),cmd('.kamus rindu'),cmd('.eja teks','cek ejaan'),cmd('.ai tanya','Tanya AI'),cmd('.hitung teks')]),
-    panel('✍️','Analisis',[cmd('.analisis teks','bab'),cmd('.dialog teks'),cmd('.narasi teks')]),
-    panel('👥','Grup',[cmd('.tagall .hidetag'),cmd('.infogrup .listadmin'),cmd('.welcome .antilink'),cmd('.kick .add'),cmd('.open .close'),cmd('.linkgrup .del')]),
-    panel('⭐','Premium',[cmd('.premium'),cmd('.limit')]),
-    panel('👑','Owner',[cmd('.ping .self .public'),cmd('.addprem .listprem')]),
+    hero('Rinara-MD', [
+      '_Bot AKSPEN RUSA_ 🌙',
+      'Komunitas Aksara Pena Seluruh Indonesia.',
+      'Belajar bahasa & kepenulisan, langsung dari WhatsApp.',
+      '',
+      row('Mode', modeLabel(selfMode)),
+      row('Status kamu', statusLabel({ isOwner, premium })),
+    ]),
+    panel('👤', 'Akun', [
+      cmd('.daftar', 'Bikin akun AKSPEN, sama kayak web'),
+      cmd('.tautkan email | password', 'Hubungkan nomor WA ke akun web (chat pribadi)'),
+      cmd('.akunku', 'Akun yang tertaut ke nomor ini'),
+      cmd('.putuskan', 'Putuskan tautan akun'),
+      cmd('.info', 'Info komunitas & tautan resmi'),
+    ]),
+    panel('📚', 'Belajar', [
+      cmd('.materi dialog', 'Daftar materi bernomor, saring pakai kata'),
+      cmd('.baca 1', 'Baca isi materi per bagian · .lanjut berikutnya'),
+      cmd('.tes 1', 'Tes Pemahaman, jawab A/B/C/D atau 1-4'),
+      cmd('.progres', 'Progres belajar & badge kamu'),
+      cmd('.novel anthophila', 'Novel member, cari judul/penulis'),
+    ]),
+    panel('🔤', 'Tools Bahasa & Kepenulisan', [
+      cmd('.tools', '48 tools web jalan di WA + contoh inputnya'),
+      cmd('.eja <teks>', '⚡ Cek ejaan PUEBI/EYD lokal'),
+      cmd('.ai <pertanyaan>', '🤖 Tanya AI AKSPEN'),
+      cmd('.cefr mulai', '📝 Tes level bahasa Inggris A1–C1'),
+      cmd('.kamus rindu', 'Arti kata'),
+      cmd('.idiom besar kepala', 'Makna idiom'),
+      cmd('.istilah pov', 'Istilah kepenulisan'),
+      cmd('.hitung <teks>', 'Kata, karakter & kata berulang'),
+    ]),
+    panel('✍️', 'Analisis AI', [
+      cmd('.analisis <teks>', 'Analisis bab, skor 5 aspek'),
+      cmd('.dialog <teks>', 'Analisis dialog'),
+      cmd('.narasi <teks>', 'Analisis narasi'),
+      '│    _Atau reply teksnya, lalu ketik command._',
+    ]),
+    panel('👥', 'Grup', [
+      cmd('.infogrup · .listadmin · .totalchat'),
+      cmd('.tagall · .hidetag · .tagadmin · .polling'),
+      cmd('.welcome · .goodbye · .antilink · .antispam'),
+      cmd('.kick · .add · .promote · .demote'),
+      cmd('.open · .close · .setname · .setdesc · .setpp'),
+      cmd('.linkgrup · .resetlink · .acc · .del'),
+      '│    _Pengaturan grup khusus admin._',
+    ]),
+    panel('⭐', 'Premium & Limit', [
+      cmd('.premium', 'Cek status premium'),
+      cmd('.limit', 'Sisa limit hari ini'),
+      '│    Free 20 command/hari · analisis/AI 3/hari',
+      '│    Premium tanpa limit · analisis 24.000 karakter',
+    ]),
+    panel('👑', 'Owner', [
+      cmd('.ping · .self · .public · .restart'),
+      cmd('.addprem · .delprem · .listprem'),
+    ]),
   ].join('\n\n')
 }
 export const MENU = buildMenu()
 
-export const menuCaption = (opts = {}) => `🌙 *Rinara-MD* — Bot AKSPEN RUSA
-Mode: ${modeLabel(opts.selfMode ?? config.selfMode)} · Status: ${statusLabel(opts)}`
+export const menuCaption = (opts = {}) => [
+  '🌙 *RINARA-MD — Bot AKSPEN RUSA*',
+  'Komunitas Aksara Pena Seluruh Indonesia.',
+  'Belajar bahasa & kepenulisan dari WhatsApp.',
+  '',
+  `▸ Mode — *${modeLabel(opts.selfMode ?? config.selfMode)}*`,
+  `▸ Status kamu — *${statusLabel(opts)}*`,
+  '',
+  'Menu lengkapnya di pesan berikutnya 👇',
+].join('\n')
 
 let handler = async (m, { command, state, isOwner }) => {
   if (command === 'info') return m.reply(formatInfo())

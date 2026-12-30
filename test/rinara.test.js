@@ -141,12 +141,12 @@ test('handleMessage: .menu dari LID owner dibalas, non-owner mode self ditolak',
 
 import { MENU } from '../plugins/akspen/menu.js'
 import { card, err, ok, usage, bar } from '../lib/ui.js'
-test('tampilan sederhana, menu command ringkas tanpa link',()=>{
+test('tampilan premium, menu command ringkas tanpa link',()=>{
   assert.match(MENU,/Rinara-MD/)
   assert.doesNotMatch(MENU,/https?:\/\//)
-  assert.match(MENU,/\.ai tanya/)
-  assert.match(MENU,/\.analisis teks/)
-  assert.doesNotMatch(MENU,/\.tool |╭/)
+  assert.match(MENU,/`\.ai /)
+  assert.match(MENU,/`\.analisis /)
+  assert.match(MENU,/╭─❒/); assert.doesNotMatch(MENU,/\.tool /)
   assert.match(card('X','isi'),/\*X\*/)
   assert.match(usage('X','.x 1'),/Cara pakai/)
   assert.equal(bar(1,2),'▰▰▰▰▰▱▱▱▱▱')
@@ -603,7 +603,7 @@ test('.tools menu command ringkas', () => {
   assert.match(menu, /`\.eja /)
   assert.match(menu, /`\.ai /)
   assert.match(menu, /`\.analisis /)
-  assert.doesNotMatch(menu, /\.tool |╭/)
+  assert.match(menu,/╭─❒/); assert.doesNotMatch(menu, /\.tool /)
   assert.match(formatToolsMenu(FALLBACK_TOOLS, { filter: 'ai' }), /\.ai /)
   assert.match(formatToolsMenu(FALLBACK_TOOLS, { fallback: true }), /cadangan/)
 })
