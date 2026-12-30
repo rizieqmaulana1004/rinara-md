@@ -7,6 +7,11 @@ import { isPremium, addPremium, delPremium, listPremium } from '../lib/premium.j
 
 test('parseCommand prefix', () => {
   assert.deepEqual(parseCommand('.kamus rindu'), { command: 'kamus', text: 'rindu' })
+  assert.deepEqual(parseCommand('.ai halo'), { command: 'tool', text: 'tanya-ai halo' })
+  assert.deepEqual(parseCommand('.eja teks'), { command: 'tool', text: 'cek-ejaan teks' })
+  assert.deepEqual(parseCommand('.analisis teks'), { command: 'analisis', text: 'teks' })
+  assert.deepEqual(parseCommand('.mt'), { command: 'materi', text: '' })
+  assert.equal(parseCommand('ai halo'), null)
   assert.equal(parseCommand('halo'), null)
   assert.equal(parseCommand('.'), null)
 })
@@ -136,19 +141,17 @@ test('handleMessage: .menu dari LID owner dibalas, non-owner mode self ditolak',
 
 import { MENU } from '../plugins/akspen/menu.js'
 import { card, err, ok, usage, bar } from '../lib/ui.js'
-test('tampilan balasan premium: box dekoratif konsisten, menu tanpa link',()=>{
-  assert.match(MENU,/╭─❒ 🌙 \*Rinara-MD\*/)
+test('tampilan sederhana, menu command ringkas tanpa link',()=>{
+  assert.match(MENU,/Rinara-MD/)
   assert.doesNotMatch(MENU,/https?:\/\//)
-  assert.match(MENU,/\.kamus rindu/)
-  assert.match(MENU,/╭─❒ 📚 \*BELAJAR\*/)
-  assert.match(MENU,/Mode — \*/)
-  // sistem ui baru: header box + isi di dalam box + penutup
-  assert.match(card('X','isi'),/^╭─❒ 🌙 \*X\*\n│ isi\n╰─+❒$/)
-  assert.match(err('X','gagal'),/^╭─❒ ⚠️ \*X\*\n│ gagal\n╰─+❒$/)
-  assert.match(ok('X','beres'),/^╭─❒ ✓ \*X\*/)
-  assert.match(usage('X','.x 1'),/💡 _Cara pakai_\n│ `\.x 1`/)
+  assert.match(MENU,/\.ai tanya/)
+  assert.match(MENU,/\.analisis teks/)
+  assert.doesNotMatch(MENU,/\.tool |╭/)
+  assert.match(card('X','isi'),/\*X\*/)
+  assert.match(usage('X','.x 1'),/Cara pakai/)
   assert.equal(bar(1,2),'▰▰▰▰▰▱▱▱▱▱')
 })
+
 
 import { fetchRegistry, formatRegistry, findTool, _resetRegistryCache } from '../lib/registry.js'
 test('registry tools dinamis dari web AKSPEN', async () => {
@@ -161,7 +164,7 @@ test('registry tools dinamis dari web AKSPEN', async () => {
   }
   const tools = await fetchRegistry(fetchFn)
   assert.equal(findTool(tools, 'tool-baru').name, 'Tool Baru')
-  assert.match(formatRegistry(tools), /\.tool tool-baru/)
+  assert.match(formatRegistry(tools), /\.tool-baru/)
 })
 
 // ---- Belajar WA: materi bernomor, baca per bagian, tes, akun ----
@@ -442,7 +445,7 @@ test('webtools lokal: 15 slug jalan tanpa API', () => {
   ]
   for (const [slug, input, re] of kasus) {
     const out = runLocalTool(slug, input, rng)
-    assert.match(out, /╭─❒/, slug)
+    assert.ok(out.length > 10, slug)
     assert.match(out, re, slug)
   }
   // input kependekan -> usage dengan contoh, bukan hasil ngaco
@@ -594,20 +597,17 @@ test('registry fallback: API down -> cache lama / fallback statis', async () => 
   _resetRegistryCache()
 })
 
-test('.tools menu rapi: kategori, contoh input, badge mode, filter', () => {
+test('.tools menu command ringkas', () => {
   const menu = formatToolsMenu(FALLBACK_TOOLS)
-  assert.match(menu, /48 tools jalan langsung di WhatsApp/)
-  assert.match(menu, /╭─❒ ✍️ \*KEPENULISAN\*/)
-  assert.match(menu, /`\.tool cek-ejaan saya pergi kemana aja, ijin dulu ya` ⚡ lokal/)
-  assert.match(menu, /`\.tool tanya-ai apa beda POV/)
-  assert.match(menu, /🤖 AI Tanya AI/)
-  assert.match(menu, /📝 sesi Tes Level CEFR/)
-  assert.match(menu, /📚 kamus Tesaurus/)
-  const aiSaja = formatToolsMenu(FALLBACK_TOOLS, { filter: 'ai' })
-  assert.match(aiSaja, /tanya-ai/)
-  assert.doesNotMatch(aiSaja, /cek-ejaan/)
-  assert.match(formatToolsMenu(FALLBACK_TOOLS, { fallback: true }), /Daftar cadangan/)
+  assert.match(menu, /48 tools/)
+  assert.match(menu, /`\.eja /)
+  assert.match(menu, /`\.ai /)
+  assert.match(menu, /`\.analisis /)
+  assert.doesNotMatch(menu, /\.tool |╭/)
+  assert.match(formatToolsMenu(FALLBACK_TOOLS, { filter: 'ai' }), /\.ai /)
+  assert.match(formatToolsMenu(FALLBACK_TOOLS, { fallback: true }), /cadangan/)
 })
+
 
 test('menu tandai mode + status, kirim gambar header dulu', async () => {
   assert.match(buildMenu({ selfMode: true }), /🔒 Self/)

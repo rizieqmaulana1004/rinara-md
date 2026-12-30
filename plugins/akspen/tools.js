@@ -10,6 +10,7 @@ import {
   WEB_TOOLS, MODE_BADGE, webTools, formatDifferentiatedEntries, DIFFERENTIATED_SLUGS,
 } from '../../lib/webtools.js'
 import { card, panel, cmdLine, usage, row, bullet, link, head, footer, err, loading } from '../../lib/ui.js'
+import { shortForTool } from '../../lib/aliases.js'
 
 // Contoh input buat slug non-webtools (entries/analisis/hitung).
 const EXAMPLES = {
@@ -47,22 +48,18 @@ export function formatToolsMenu(tools, { fallback = false, filter = '' } = {}) {
   for (const t of rows) (byCat[t.category] ||= []).push(t)
   const parts = [card('Tools AKSPEN', [
     `${rows.length} tools jalan langsung di WhatsApp, sama kayak web.`,
-    'Pakai persis contohnya, ganti isinya:',
-    '`.tool <slug> <input>`',
-    '',
-    '⚡ lokal · 🤖 AI · 📚 kamus · 📝 sesi · ✍️ analisis · 🌐 web saja',
-    'Saring: `.tools kepenulisan` · `.tools ai` · `.tools lokal`',
+    'Ketik command pendeknya:',
+    'Saring: `.tl kepenulisan` · `.tl ai`',
     ...(fallback ? ['', '⚠️ Daftar cadangan, web lagi tidak terjangkau.'] : []),
   ].join('\n'), '🔤')]
   for (const [cat, list] of Object.entries(byCat)) {
     parts.push(panel(CAT_ICON[cat] || '🔹', cat, list.map(t => {
       const ex = exampleOf(t)
-      return cmdLine(`.tool ${t.slug}${ex ? ' ' + ex : ''}`,
-        `${MODE_BADGE[modeOf(t)]} ${t.name}`)
+      return cmdLine(`.${shortForTool(t.slug)}${ex ? ' ' + ex : ''}`, t.name)
     })))
   }
   if (!rows.length) parts.push(card('Tools AKSPEN',
-    `Tidak ada tools cocok “${filter}”.\nLihat semua: \`.tools\``, '🔤'))
+    `Tidak ada tools cocok “${filter}”.\nLihat semua: \`.tl\``, '🔤'))
   return parts.join('\n\n')
 }
 
@@ -75,8 +72,7 @@ let handler = async (m, { command, text }) => {
   if (cmd === 'tool') {
     const [slugRaw, ...rest] = (text || '').trim().split(/\s+/)
     const slug = (slugRaw || '').toLowerCase()
-    if (!slug) return m.reply(usage('Tools AKSPEN', '.tools',
-      'Lihat daftar tools + contohnya, lalu `.tool <slug> <input>`.'))
+    if (!slug) return m.reply(usage('Tools AKSPEN', '.tl', 'Lihat daftar tools + command pendeknya.'))
     const meta = WEB_TOOLS[slug]
     // Reply teks dipakai sebagai input, kecuali sesi (jawabannya
     // harus eksplisit, jangan sampai soal bot ikut terkirim).
@@ -84,9 +80,9 @@ let handler = async (m, { command, text }) => {
     if (meta) return webTools.handle(m, slug, input)
     const tool = findTool(await fetchRegistry(), slug)
     if (!tool) return m.reply(usage('Tools AKSPEN', '.tools',
-      `Slug “${slug}” tidak dikenal. Lihat daftar + contohnya di \`.tools\`.`))
+      `Tools tidak dikenal. Lihat \`.tl\`.`))
     if (tool.kind === 'entries') {
-      if (!input) return m.reply(usage(tool.name, `.tool ${tool.slug} ${exampleOf(tool)}`))
+      if (!input) return m.reply(usage(tool.name, `.${shortForTool(tool.slug)} ${exampleOf(tool)}`))
       const results = await searchEntries(tool.extra, input)
       return m.reply(DIFFERENTIATED_SLUGS.has(tool.slug)
         ? formatDifferentiatedEntries(tool.slug, input, results)
@@ -99,7 +95,7 @@ let handler = async (m, { command, text }) => {
       const analyzeKind = tool.extra || tool.slug
       const minInput = ['analisis', 'dialog', 'narasi'].includes(analyzeKind) ? 50 : 1
       if (input.length < minInput) return m.reply(usage(tool.name,
-        `.tool ${tool.slug} <teks>`, minInput > 1
+        `.${shortForTool(tool.slug)} <teks>`, minInput > 1
           ? 'Minimal 50 karakter, atau reply teksnya.' : 'Isi inputnya dulu ya.'))
       await m.reply(loading(tool.name, '⏳ Lagi dianalisis AI AKSPEN, tunggu sebentar...'))
       try {
@@ -121,7 +117,7 @@ let handler = async (m, { command, text }) => {
   }
   if (cmd === 'hitung') {
     const t = (text || m.quoted?.text || '').trim()
-    if (!t) return m.reply(usage('Hitung Kata', '.hitung <teks>', 'Atau reply teksnya, lalu ketik `.hitung`.'))
+    if (!t) return m.reply(usage('Hitung Kata', '.ht <teks>', 'Atau reply teksnya, lalu ketik `.ht`.'))
     const words = t.split(/\s+/).filter(Boolean)
     const freq = {}
     for (const w of words) {

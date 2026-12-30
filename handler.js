@@ -8,6 +8,7 @@ import { groupSettings, hasLink, isSpam, countChat } from './lib/group.js'
 import { consume, limitMessage } from './lib/limit.js'
 import { err } from './lib/ui.js'
 import { belajar } from './lib/belajar.js'
+import { resolveAlias } from './lib/aliases.js'
 
 const root = dirname(fileURLToPath(import.meta.url))
 export const state = { selfMode: config.selfMode }
@@ -45,7 +46,7 @@ export function parseCommand(text, prefix = config.prefix) {
   const body = text.slice(prefix.length).trim()
   if (!body) return null
   const [command, ...rest] = body.split(/\s+/)
-  return { command: command.toLowerCase(), text: rest.join(' ') }
+  return resolveAlias(command.toLowerCase(), rest.join(' '))
 }
 
 const numberOf = jid => (jid || '').split('@')[0].split(':')[0].replace(/\D/g, '')
