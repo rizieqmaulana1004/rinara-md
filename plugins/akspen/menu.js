@@ -93,6 +93,12 @@ export function buildMenu({ selfMode = config.selfMode, isOwner = false, premium
       cmd('.base64 · .binary · .morse · .hash'),
       cmd('.password · .uuid · .sertifikat'),
     ]),
+    panel('🌐', 'Scrape & Downloader', [
+      cmd('.scrape', 'Semua fitur scrape tanpa API key'),
+      cmd('.tt · .yt · .ig · .fb <link>'),
+      cmd('.gempa · .wiki · .lirik · .pinterest'),
+      cmd('.komiku · .otakudesu · .kusonime'),
+    ]),
     panel('⭐', 'Premium & Limit', [
       cmd('.premium', 'Cek status premium'),
       cmd('.limit', 'Sisa limit hari ini'),

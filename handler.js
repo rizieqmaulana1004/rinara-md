@@ -26,6 +26,7 @@ export async function loadPlugins() {
     rpg: ['rpg.js'],
     islami: ['islami.js'],
     'tools-lokal': ['konverter.js'],
+    scrape: ['scrape.js'],
     owner: ['owner.js', 'premium.js'],
   }
   for (const [dirName, files] of Object.entries(allowed)) {
