@@ -46,3 +46,13 @@ Jadwal: `.opentime 07:00` + `.closetime 22:00` (WIB), matikan `.opentime off`.
 
 ## Daftar akun
 Member daftar dari chat pribadi bot: `.daftar Nama Lengkap | username | email | password` — akunnya sama kayak web AKSPEN, klik link verifikasi di email.
+
+## Belajar & tes dari WhatsApp
+`.materi` menampilkan daftar bernomor, `.baca 1` membaca isi materi per
+bagian (`.lanjut` buat bagian berikutnya). Buat Tes Pemahaman dan
+progres, akun harus tertaut dulu: di chat pribadi bot ketik
+`.tautkan email | password` (email+password akun web AKSPEN), lalu hapus
+pesan password itu. Sesudah tertaut: `.tes 1` mulai tes, jawab pakai
+huruf/angka saja (A atau 1), `.progres` lihat kemajuan, `.akunku` cek
+tautan, `.putuskan` memutusnya. Fitur ini butuh env `AKSPEN_BOT_TOKEN`
+di bot sama dengan di server AKSPEN.

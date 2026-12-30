@@ -1,13 +1,11 @@
-import { listMaterials, formatMaterials, listNovels, formatNovels } from '../../lib/akspen.js'
+// Novel member AKSPEN. Materi pindah ke plugins/akspen/belajar.js
+// (daftar bernomor + baca isi + tes), file ini khusus novel.
+import { listNovels, formatNovels } from '../../lib/akspen.js'
 
-let handler = async (m, { command, text }) => {
-  const q = (text || '').trim()
-  if (command.toLowerCase() === 'materi') {
-    return m.reply(formatMaterials(await listMaterials(), q))
-  }
-  return m.reply(formatNovels(await listNovels(24), q))
+let handler = async (m, { text }) => {
+  return m.reply(formatNovels(await listNovels(24), (text || '').trim()))
 }
-handler.help = ['materi [kata]', 'novel [kata]']
+handler.help = ['novel [kata]']
 handler.tags = ['akspen']
-handler.command = /^(materi|novel)$/i
+handler.command = /^novel$/i
 export default handler

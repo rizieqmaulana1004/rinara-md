@@ -11,11 +11,21 @@ ketiga yang mati/tidak terverifikasi. Semua fitur lewat API/AI web AKSPEN yang s
 ### 👤 Akun
 `.daftar Nama Lengkap | username | email | password` (chat pribadi) —
 bikin akun AKSPEN yang sama kayak web, verifikasi email dikirim server.
+`.tautkan email | password` (chat pribadi) — hubungkan nomor WA ke akun
+web yang sudah ada; `.akunku` cek tautan, `.putuskan` memutusnya.
+Tes & progres tercatat ke akun web yang sama.
 
 ### 📚 Belajar
-- `.materi [kata]` — daftar/cari materi dari web AKSPEN
+- `.materi [kata]` — daftar materi bernomor dari web AKSPEN
+- `.baca <nomor/slug>` — baca isi materi per bagian, `.lanjut` berikutnya
+- `.tes <nomor/slug>` — Tes Pemahaman satu soal sekali jawab
+  (A/B/C/D atau 1-4 via chat biasa, `batal` buat berhenti),
+  hasil skor/lulus + badge sama kayak web
+- `.progres` — progres belajar & badge akun tertaut
 - `.novel [kata]` — novel member terbaru/cari
 - `.info` — info komunitas + link resmi
+
+Command belajar/akun tidak makan limit free harian.
 
 ### 🛠️ Tools bahasa & kepenulisan
 `.kamus` · `.idiom` · `.istilah` · `.kolokasi` · `.aksara` · `.daerah` ·

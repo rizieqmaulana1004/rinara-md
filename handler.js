@@ -7,6 +7,7 @@ import { config } from './config.js'
 import { groupSettings, hasLink, isSpam, countChat } from './lib/group.js'
 import { consume, limitMessage } from './lib/limit.js'
 import { err } from './lib/ui.js'
+import { belajar } from './lib/belajar.js'
 
 const root = dirname(fileURLToPath(import.meta.url))
 export const state = { selfMode: config.selfMode }
@@ -18,7 +19,7 @@ export async function loadPlugins() {
   // Whitelist: hanya plugin AKSPEN/grup/owner yang dimuat, folder lain diabaikan.
   // Whitelist file eksplisit: file lama/sisa di repo tidak ikut dimuat.
   const allowed = {
-    akspen: ['analisis.js', 'daftar.js', 'limit.js', 'materi-novel.js', 'menu.js', 'tools.js'],
+    akspen: ['analisis.js', 'belajar.js', 'daftar.js', 'limit.js', 'materi-novel.js', 'menu.js', 'tools.js'],
     grup: ['grup.js'],
     owner: ['owner.js', 'premium.js'],
   }
@@ -141,7 +142,13 @@ export async function handleMessage(conn, raw) {
   }
 
   const parsed = parseCommand(text)
-  if (!parsed) return
+  if (!parsed) {
+    // Chat biasa: jawaban Tes Pemahaman (A/B/C/D atau 1-4, atau batal)
+    // dari pengirim yang lagi tes di chat ini. Selain itu abaikan.
+    if (state.selfMode && !isOwner) return
+    await belajar.handleAnswer(m).catch(e => console.error('[tes]', e.message))
+    return
+  }
   if (state.selfMode && !isOwner) {
     console.log(`[rinara] .${parsed.command} ditolak mode self: pengirim ${maskNumber(sender)} (${(sender || '').split('@')[1] || '-'}) bukan owner. Cek owners di config.js / env OWNER_NUMBERS, atau BOT_DEBUG=1 buat detail.`)
     return
